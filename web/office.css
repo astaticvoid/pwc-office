@@ -660,8 +660,15 @@ body.book-mode .alt-panel + .alt-panel::before {
   margin-top: var(--sp-4);
 }
 .psalm-title {
-  font-family: var(--font-liturgy); font-size: 0.9rem; font-style: italic;
-  color: var(--color-muted); margin: 0 0 var(--sp-3);
+  font-family: var(--font-liturgy);
+  font-size: var(--fs-head-sub);
+  font-weight: 600;
+  color: var(--color-heading);
+  margin: 0 0 var(--sp-3);
+}
+.psalm-title [lang="la"] {
+  font-weight: 400;
+  font-style: italic;
 }
 .psalm-versification-note {
   font-family: var(--font-ui); font-size: var(--fs-micro);
