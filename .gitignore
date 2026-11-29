@@ -16,6 +16,10 @@ sources/*
 docs/errata/ordinary-time.md
 docs/errata/seasonal.md
 
+# Legal agreements and author feedback — confidential/personal, never commit
+docs/legal/
+docs/feedback/
+
 # All data/ content is copyrighted or derived from copyrighted sources — not for distribution.
 # Exception: KJV translation is public domain and committed.
 # Exception: corrections.json is the single versioned correction manifest (ADR 0005) —
