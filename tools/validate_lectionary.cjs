@@ -105,6 +105,18 @@ const KNOWN_TEXTUAL_DIVERGENCES = {
   'Sir 44:19—45:5': 'v 44:23 versification in Greek vs KJV',
 };
 
+// Critical-text NT verses omitted in NRSVue (kept as empty "" in JSON and
+// intentionally skipped by extractVersesWithChapter). Accounting by chapter:verse
+// avoids listing every citation slice across lectionary years.
+const KNOWN_NRSVUE_OMITTED_VERSES = new Set([
+  'Matthew:17:21', 'Matthew:18:11', 'Matthew:23:14',
+  'Mark:7:16', 'Mark:9:44', 'Mark:9:46', 'Mark:11:26', 'Mark:15:28',
+  'Luke:17:36', 'Luke:23:17',
+  'John:5:4',
+  'Acts:8:37', 'Acts:15:34', 'Acts:24:7', 'Acts:28:29',
+  'Romans:16:24',
+]);
+
 const _bookCache = new Map();
 function loadBook(file, translation = 'kjv') {
   const key = `${translation}:${file}`;
@@ -162,7 +174,11 @@ function checkLessonResolution(citation, date, ot, idx, { parseCitation, parseRa
           failures.push({ date, office: ot, detail: `lesson[${idx}] "${trimmed}" contains Prologue text in NRSVue` });
         }
       }
-      if (nVerses.length !== kVerses.length && !KNOWN_TEXTUAL_DIVERGENCES[trimmed]) {
+      const omittedCritical = kVerses.filter(
+        v => KNOWN_NRSVUE_OMITTED_VERSES.has(`${parsed.file}:${v.ch}:${v.v}`)
+          && String(nrsvueBook[String(v.ch)]?.[String(v.v)] ?? '').trim() === ''
+      ).length;
+      if (nVerses.length + omittedCritical !== kVerses.length && !KNOWN_TEXTUAL_DIVERGENCES[trimmed]) {
         failures.push({ date, office: ot, detail: `lesson[${idx}] "${trimmed}" verse count mismatch: NRSVue=${nVerses.length}, KJV=${kVerses.length}` });
       }
     }

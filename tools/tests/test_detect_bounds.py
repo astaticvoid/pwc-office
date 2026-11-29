@@ -22,6 +22,7 @@ def test_all_canonical_bounds_found_without_warnings(capsys):
     rows = [
         _row('2025-11-30', 'First Sunday of Advent'),
         _row('2025-12-25', 'Birth of the Lord'),
+        _row('2026-01-06', 'The Epiphany of the Lord'),
         _row('2026-01-11', 'Baptism of the Lord'),
         _row('2026-02-02', 'Presentation of the Lord'),
         _row('2026-02-18', 'Ash Wednesday'),
@@ -55,7 +56,7 @@ def test_rank_and_colour_decorations_are_an_exact_match(capsys):
     # a feast; the decorations are stripped before matching.
     rows = [_row('2026-01-11', 'The Baptism of the Lord - HD [Proper 1] (white)')]
     bounds = detect_bounds(rows)
-    assert bounds['epiphany'] == '2026-01-11'
+    assert bounds['baptism_of_the_lord'] == '2026-01-11'
     assert 'WARNING' not in capsys.readouterr().err
 
 
@@ -82,3 +83,14 @@ def test_pentecost_with_the_prefix_is_exact(capsys):
     bounds = detect_bounds(rows)
     assert 'pentecost' in bounds
     assert 'WARNING' not in capsys.readouterr().err
+
+
+def test_epiphany_skips_anticipated_sunday_if_kept_on_sunday():
+    rows = [
+        _row('2027-01-03', 'The Epiphany of the Lord - Principal Feast (White or Gold) [if kept on Sunday]'),
+        _row('2027-01-06', 'The Epiphany of the Lord - Principal Feast (White or Gold)'),
+        _row('2027-01-10', 'The Baptism of the Lord - Holy Day (White)'),
+    ]
+    bounds = detect_bounds(rows)
+    assert bounds['epiphany'] == '2027-01-06'
+    assert bounds['baptism_of_the_lord'] == '2027-01-10'

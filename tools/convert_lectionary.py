@@ -692,10 +692,11 @@ def parse_commemorations(raw: str) -> tuple[list[dict], str]:
 # Expected lowercase substrings in CSV name field for each season boundary.
 # If ACC changes wording, detect_bounds() will warn rather than silently accept.
 CANONICAL_BOUNDS_PHRASES = {
-    "advent_i":       ["first sunday of advent"],
-    "christmas":      ["birth of the lord"],
-    "epiphany":       ["baptism of the lord"],
-    "presentation":   ["presentation of the lord", "presentation of our lord"],
+    "advent_i":            ["first sunday of advent"],
+    "christmas":           ["birth of the lord"],
+    "epiphany":            ["epiphany of the lord", "epiphany"],
+    "baptism_of_the_lord": ["baptism of the lord"],
+    "presentation":        ["presentation of the lord", "presentation of our lord"],
     "ash_wednesday":  ["ash wednesday"],
     "passiontide":    ["fifth sunday in lent"],
     "palm_sunday":    ["palm sunday"],
@@ -800,6 +801,10 @@ def detect_bounds(rows) -> dict:
         # All remaining single-occurrence bounds per year
         for key, phrases in CANONICAL_BOUNDS_PHRASES.items():
             if key in ("advent_i", "christmas"):
+                continue
+            # ACC marks the Sunday before Jan 6 with "[if kept on Sunday]"; the
+            # Epiphany season begins on Jan 6 itself, not the anticipated Sunday.
+            if key == "epiphany" and "[if kept on sunday]" in desc:
                 continue
             match_type, _ = _bounds_match(desc, phrases)
             if match_type:
@@ -1423,8 +1428,8 @@ def main():
 
     bounds = detect_bounds(rows)
     _REQUIRED_BOUNDS = [
-        'advent_i', 'christmas', 'epiphany', 'ash_wednesday',
-        'easter', 'pentecost', 'trinity_sunday', 'all_saints',
+        'advent_i', 'christmas', 'epiphany', 'baptism_of_the_lord',
+        'ash_wednesday', 'easter', 'pentecost', 'trinity_sunday', 'all_saints',
     ]
     missing = [k for k in _REQUIRED_BOUNDS if k not in bounds]
     if missing:

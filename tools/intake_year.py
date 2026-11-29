@@ -226,8 +226,8 @@ def main() -> None:
     # ── 5. Season bounds ───────────────────────────────────────────────────────
     head(5, "SEASON BOUNDS (detected from the name column)")
     bounds = detect_bounds(rows)
-    required = ["advent_i", "christmas", "epiphany", "ash_wednesday",
-                "easter", "pentecost", "trinity_sunday", "all_saints"]
+    required = ["advent_i", "christmas", "epiphany", "baptism_of_the_lord",
+                "ash_wednesday", "easter", "pentecost", "trinity_sunday", "all_saints"]
     missing = [b for b in required if b not in bounds]
     if "years" in bounds:
         for y, y_bounds in sorted(bounds["years"].items()):

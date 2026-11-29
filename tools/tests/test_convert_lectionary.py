@@ -939,9 +939,13 @@ class TestDetectBounds:
         assert bounds.get("christmas") == "2025-12-25"
 
     def test_epiphany(self):
-        rows = self._rows(("2026-01-11", "The Baptism of the Lord"))
+        rows = self._rows(
+            ("2026-01-06", "The Epiphany of the Lord"),
+            ("2026-01-11", "The Baptism of the Lord"),
+        )
         bounds = detect_bounds(rows)
-        assert bounds.get("epiphany") == "2026-01-11"
+        assert bounds.get("epiphany") == "2026-01-06"
+        assert bounds.get("baptism_of_the_lord") == "2026-01-11"
 
     def test_ash_wednesday(self):
         rows = self._rows(("2026-02-18", "Ash Wednesday"))
@@ -979,10 +983,11 @@ class TestDetectBounds:
         assert bounds.get("easter") == "2026-04-05"
 
     def test_full_year(self):
-        """All 8 required keys present from a realistic row set."""
+        """All 9 required keys present from a realistic row set."""
         rows = self._rows(
             ("2025-11-30", "First Sunday of Advent"),
             ("2025-12-25", "The Birth of the Lord"),
+            ("2026-01-06", "The Epiphany of the Lord"),
             ("2026-01-11", "The Baptism of the Lord"),
             ("2026-02-18", "Ash Wednesday"),
             ("2026-04-05", "Easter Day  Principal Feast"),
@@ -991,8 +996,8 @@ class TestDetectBounds:
             ("2026-11-01", "All Saints' Day"),
         )
         bounds = detect_bounds(rows)
-        required = ['advent_i', 'christmas', 'epiphany', 'ash_wednesday',
-                    'easter', 'pentecost', 'trinity_sunday', 'all_saints']
+        required = ['advent_i', 'christmas', 'epiphany', 'baptism_of_the_lord',
+                    'ash_wednesday', 'easter', 'pentecost', 'trinity_sunday', 'all_saints']
         for key in required:
             assert key in bounds, f"Missing required bound: {key}"
 
