@@ -3,12 +3,25 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="color-scheme" content="light dark">
     <title>Privacy Policy — Pray Without Ceasing</title>
     <style>
-        body { padding: 2rem; max-width: 800px; margin: 0 auto; font-family: system-ui, sans-serif; line-height: 1.6; color: #333; }
-        h1, h2 { color: #111; margin-top: 2rem; }
+        body {
+            padding: max(2rem, env(safe-area-inset-top)) max(1.5rem, env(safe-area-inset-right)) max(2.5rem, env(safe-area-inset-bottom)) max(1.5rem, env(safe-area-inset-left));
+            max-width: 800px;
+            margin: 0 auto;
+            font-family: system-ui, sans-serif;
+            line-height: 1.6;
+            background: #FAF8F4;
+            color: #2A2520;
+        }
+        h1, h2 { color: #15382A; margin-top: 2rem; }
         p { margin-bottom: 1rem; }
-        a { color: #0066cc; }
+        a { color: #15382A; }
+        @media (prefers-color-scheme: dark) {
+            body { background: #1A1816; color: #EAE4DC; }
+            h1, h2, a { color: #E5B55B; }
+        }
     </style>
 </head>
 <body>
