@@ -13,7 +13,12 @@ import json
 import sys
 from pathlib import Path
 
-from corrections_lib import ALL_OFFICES, check_office_text_across, resolve_offices
+from corrections_lib import (
+    ALL_OFFICES,
+    check_office_text_across,
+    resolve_gap_targets,
+    resolve_offices,
+)
 
 ROOT = Path(__file__).parent.parent
 DATA = ROOT / "data"
@@ -163,6 +168,26 @@ def validate_office_text(corrections: list, data: dict) -> list[str]:
             problem = check_office_text_across(c, fields)
             if problem:
                 errors.append(f"{cid}: {c['office']}.{c['field']} — {problem}")
+    return errors
+
+
+def validate_office_gaps(corrections: list, data: dict) -> list[str]:
+    """Check every office_gaps correction against the pre-correction offices."""
+    errors = []
+    for c in corrections:
+        cid = c["id"]
+        office_key = c.get("office")
+        field_name = c.get("field")
+        if office_key == ALL_OFFICES or office_key not in data:
+            errors.append(f"{cid}: office {office_key!r} not found")
+            continue
+        office = data[office_key]
+        if field_name not in office:
+            errors.append(f"{cid}: field {field_name!r} not in {office_key}")
+            continue
+        _, err = resolve_gap_targets(office[field_name], c)
+        if err:
+            errors.append(f"{cid}: {office_key}.{field_name} — {err}")
     return errors
 
 
@@ -327,13 +352,16 @@ def main():
     corrections = json.loads(CORRECTIONS.read_text())
     errors = validate_provenance(corrections)
 
-    if corrections.get("office_text"):
+    if corrections.get("office_text") or corrections.get("office_gaps"):
         # The pre-correction artifact, named explicitly. This check is about
         # whether a correction still matches the text it was written against, so
         # it must never see corrected output — which naming its own input
         # guarantees whenever this runs, rather than an order to remember (#48).
         offices = json.loads((BUILD / "offices.2-normalized.json").read_text())
-        errors.extend(validate_office_text(corrections["office_text"], offices))
+        if corrections.get("office_text"):
+            errors.extend(validate_office_text(corrections["office_text"], offices))
+        if corrections.get("office_gaps"):
+            errors.extend(validate_office_gaps(corrections["office_gaps"], offices))
 
     if corrections.get("lectionary_citations"):
         errors.extend(validate_lectionary_citation(corrections["lectionary_citations"]))

@@ -15,7 +15,12 @@ import json
 import sys
 from pathlib import Path
 
-from corrections_lib import check_office_text_across, replace_occurrences, resolve_offices
+from corrections_lib import (
+    check_office_text_across,
+    replace_occurrences,
+    resolve_gap_targets,
+    resolve_offices,
+)
 
 ROOT = Path(__file__).parent.parent
 DATA = ROOT / "data"
@@ -234,6 +239,25 @@ def main():
             targets[0][1][c["field"]] = c["new"]
             prefix = "+" if adding else ""
             print(f"  {c['id']}: {prefix}{c['office']}.{c['field']}")
+        applied += 1
+    for c in corrections.get("office_gaps", []):
+        office_key = c.get("office")
+        field_name = c.get("field")
+        office = data.get(office_key)
+        if not isinstance(office, dict) or field_name not in office:
+            _misses.append(f"{c['id']}: {office_key}.{field_name} not found")
+            continue
+        segs, err = resolve_gap_targets(office[field_name], c)
+        if err or segs is None:
+            _misses.append(f"{c['id']}: {office_key}.{field_name} — {err}")
+            continue
+        target_gap = bool(c.get("gap_before", True))
+        for seg in segs:
+            if target_gap:
+                seg["gap_before"] = True
+            else:
+                seg.pop("gap_before", None)
+        print(f"  {c['id']}: {office_key}.{field_name} ({len(segs)}× gap_before={target_gap})")
         applied += 1
     # This is the artifact the app, the manifest and the integrity check read,
     # so it must exist and must be derived from the normalized input even when

@@ -284,6 +284,31 @@ def _insert_stanza_breaks(segs: list) -> list:
         seg["text"] = "\n".join(out)
     return segs
 
+
+def _mark_segment_gaps(segs: list[dict]) -> list[dict]:
+    """Preserve PDF-measured vertical whitespace across segment boundaries."""
+    rl_leads = [
+        cur.get("lead")
+        for prev, cur in zip(segs, segs[1:])
+        if prev.get("type") == "response"
+        and cur.get("type") == "leader"
+        and cur.get("lead") is not None
+    ]
+    uniform_rl_gap = bool(rl_leads) and all(ld > _PARAGRAPH_LEAD for ld in rl_leads)
+    for prev, cur in zip(segs, segs[1:]):
+        if (prev.get("type") in ("leader", "response")
+                and cur.get("type") in ("leader", "response")):
+            lead = cur.get("lead")
+            if lead is not None:
+                if lead > _PARAGRAPH_LEAD:
+                    cur["gap_before"] = True
+            elif prev.get("type") == "response" and cur.get("type") == "leader" and uniform_rl_gap:
+                cur["gap_before"] = True
+    for seg in segs:
+        for g in seg.get("groups", []):
+            _mark_segment_gaps(g.get("segments", []))
+    return segs
+
 # Breaks that geometry cannot settle, adjudicated by hand against the PDF.
 #
 # `slack` answers the question directly, so this list only catches breaks inside
@@ -1602,6 +1627,11 @@ def extract_office(typed_lines: list, office_key: str = "") -> dict:
         sections["thanksgiving_for_light"] = _split_thanksgiving(
             sections["thanksgiving_for_light"]
         )
+
+    # Preserve PDF-measured vertical stanza/section whitespace across adjacent
+    # said/sung segments, using section-uniform inference across page breaks.
+    for segs in sections.values():
+        _mark_segment_gaps(segs)
 
     # Drop the geometry carried through merging. It must not reach the output,
     # and must not survive into _dedup_shared: gaps differ per form, so leaving

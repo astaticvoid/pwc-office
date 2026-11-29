@@ -414,7 +414,8 @@
                 },
                 {
                   "type": "leader",
-                  "text": "God’s salvation has been openly shown to all people."
+                  "text": "God’s salvation has been openly shown to all people.",
+                  "gap_before": true
                 },
                 {
                   "type": "response",
@@ -422,7 +423,8 @@
                 },
                 {
                   "type": "leader",
-                  "text": "Glory to God, Source of all being, eternal Word, and Holy Spirit:"
+                  "text": "Glory to God, Source of all being, eternal Word, and Holy Spirit:",
+                  "gap_before": true
                 },
                 {
                   "type": "response",
@@ -478,7 +480,8 @@
         },
         {
           "type": "leader",
-          "text": "God’s salvation has been openly shown to all people."
+          "text": "God’s salvation has been openly shown to all people.",
+          "gap_before": true
         },
         {
           "type": "response",
@@ -1227,6 +1230,36 @@
       "old": "Evening Prayer continues with the Litany.",
       "new": "Evening Prayer continues with the Prayers.",
       "reason": "With seasonal intercessions preceding the Litany, the Affirmation closes into the Prayers rather than directly to the Litany (ADR 0029)."
+    }
+  ],
+  "office_gaps": [
+    {
+      "id": "editorial-ordinary-monday-mp-litany-gaps",
+      "source": "editorial",
+      "office": "ordinary-monday-mp",
+      "field": "litany",
+      "match": [
+        "Give to all nations an awareness of the unity of the human family.",
+        "Cleanse our hearts of prejudice and selfishness,",
+        "Teach us to use your creation for your greater praise,",
+        "Strengthen all who give their energy or skill",
+        "Set free all who are bound by fear and despair.",
+        "Grant a peaceful end and eternal rest to all who are dying"
+      ],
+      "gap_before": true,
+      "reason": "Print pagination squeeze on p. 151 omits stanza spacing between litany petitions (all other 29/30 litanies print blank lines); restore stanza breaks."
+    },
+    {
+      "id": "editorial-ordinary-sunday-mp-responsory-gaps",
+      "source": "editorial",
+      "office": "ordinary-sunday-mp",
+      "field": "responsory",
+      "match": [
+        "You have died",
+        "When Christ our life appears"
+      ],
+      "gap_before": true,
+      "reason": "Print pagination squeeze on p. 134 omits stanza spacing before the second and third versicles (all 14 other repeating-refrain Short Responsories print blank lines); restore stanza breaks."
     }
   ],
   "lectionary_citations": [],

@@ -15,6 +15,7 @@
 export interface TextSegment {
   type: 'leader' | 'response' | 'rubric' | 'label';
   text: string;
+  gap_before?: boolean;
 }
 
 /** One group within an alternatives choice. */

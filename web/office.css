@@ -578,21 +578,15 @@ body {
    adjacent said texts below, which is the same relationship. */
 .stanza-break { display: block; height: var(--sp-4); }
 
-/* The book prints versicle/response dialogue as one continuous, single-spaced
-   block — no gap between a response and the next leader line. Matching that
-   here rather than inserting stanza-sized air between couplets (#157); a real
-   stanza break within a said text still gets one, via the explicit
-   .stanza-break marker below, not this rule. Verified against the source
-   page for the three sections that actually run more than one consecutive
-   leader/response pair today — Introductory Responses, the Litany, the
-   Responsory — since the selector is global across every .seg-leader/
-   .seg-response pair in the app: a new section added later with its own
-   multi-pair dialogue inherits this silently and should be checked against
-   its own page before assuming it's covered. */
+/* Adjacent said texts default to single-spaced versicle/response dialogue;
+   PDF-measured stanza boundaries across segments carry .seg-gap-before (#157),
+   and intra-segment breaks carry explicit .stanza-break markers. */
 .seg-response + .seg-leader,
 .seg-leader   + .seg-leader,
 .seg-response + .seg-response,
 .seg-leader   + .seg-response { margin-top: 0; }
+.seg-leader.seg-gap-before,
+.seg-response.seg-gap-before  { margin-top: var(--sp-4); }
 .seg-label    + .seg-leader   { margin-top: 0; }
 /* A said text running straight into an alternatives block: .alt-block carries
    spacing below it only, and the segment rules above cover segment→segment, so

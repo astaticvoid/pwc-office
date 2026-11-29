@@ -131,3 +131,13 @@ the exact line at the exact `{office, field}` the correction targets, so every
 break nobody has vouched for is still reported and the exemption disappears with
 the correction. Do not widen either rule to make a correction fit; add the
 correction and let it vouch. See ADR 0012.
+
+## Editorial print-squeeze spacing corrections
+
+Two sections in *Pray Without Ceasing* omit blank stanza lines on tightly packed
+pages where every structural peer in the book prints them:
+
+| Form & section | Page | Outlier vs. peers | Correction ID |
+|---|---|---|---|
+| `ordinary-monday-mp.litany` | p. 151 | Leading between petitions is tight (`12.7 pt`), while 29 of 30 litanies print blank stanza gaps (`19.7–21.7 pt`). | `editorial-ordinary-monday-mp-litany-gaps` |
+| `ordinary-sunday-mp.responsory` | p. 134 | Leading before the 2nd and 3rd versicles is tight (`12.7 pt`), while all 14 other repeating-refrain Short Responsories print blank stanza gaps (`18.7–21.7 pt`). | `editorial-ordinary-sunday-mp-responsory-gaps` |

@@ -187,3 +187,29 @@ def check_office_text_across(correction: dict, fields: list) -> str | None:
             "use the literal \\u00a0 character in 'old'"
         )
     return f"expected {expected} occurrence(s) of 'old', found {actual}"
+
+
+def resolve_gap_targets(field, correction: dict) -> tuple[list[dict] | None, str | None]:
+    """Match prefix entries in an `office_gaps` correction to unique leaf segments.
+
+    Returns (matched_segments, error_message). Ensures validate_corrections and
+    apply_corrections agree on which segments are targeted and rejects stale rules
+    whose target gap_before state already matches.
+    """
+    if is_shared_reference(field):
+        key = field.get("key")
+        return None, f"field is only a reference to shared block '{key}'"
+    needles = correction.get("match")
+    if not isinstance(needles, list) or not needles or not all(isinstance(n, str) and n for n in needles):
+        return None, "missing non-empty 'match' prefix list"
+    target_gap = bool(correction.get("gap_before", True))
+    segs = list(iter_text_segments(field))
+    matched: list[dict] = []
+    for needle in needles:
+        hits = [s for s in segs if s.get("text", "").startswith(needle)]
+        if len(hits) != 1:
+            return None, f"prefix {needle!r} matched {len(hits)} segment(s), expected 1"
+        if bool(hits[0].get("gap_before")) == target_gap:
+            return None, f"prefix {needle!r} already has gap_before={target_gap}"
+        matched.append(hits[0])
+    return matched, None

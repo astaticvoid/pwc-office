@@ -1182,16 +1182,17 @@ export function renderSegments(segs, shared, verse = false) {
     if (seg.type === 'rubric') {
       return renderRubricHtml(text);
     }
+    const gapCls = ('gap_before' in seg && seg.gap_before) ? ' seg-gap-before' : '';
     if (seg.type === 'label')    return `<p class="seg-label">${esc(text)}</p>`;
-    if (seg.type === 'response') return `<p class="seg-response">${formatLiturgicalText(text)}</p>`;
+    if (seg.type === 'response') return `<p class="seg-response${gapCls}">${formatLiturgicalText(text)}</p>`;
     const formatted = verse ? formatLiturgicalText(text) : formatProseText(text);
     const amenMatch = seg.type === 'leader' && text.match(/^([\s\S]+)\s(Amen\.)$/);
     if (amenMatch) {
       const amenBody = verse ? formatLiturgicalText(amenMatch[1]) : formatProseText(amenMatch[1]);
-      return `<p class="seg-leader">${amenBody}</p>`
+      return `<p class="seg-leader${gapCls}">${amenBody}</p>`
            + `<p class="seg-response">Amen.</p>`;
     }
-    return `<p class="seg-leader">${formatted}</p>`;
+    return `<p class="seg-leader${gapCls}">${formatted}</p>`;
   }).join('');
 }
 

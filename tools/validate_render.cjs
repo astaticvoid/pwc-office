@@ -103,6 +103,16 @@ async function main() {
       if (paraCount > 0 && !stripped) {
         formFailures.push(`${fk}.${field}: tags but no visible text`);
       }
+
+      // 4. Cross-segment gap_before parity: every segment carrying gap_before renders seg-gap-before
+      const expectedGaps = items.filter(s => s.gap_before).length;
+      const renderedGaps = (html.match(/\bseg-gap-before\b/g) || []).length;
+      if (expectedGaps !== renderedGaps) {
+        formFailures.push(`${fk}.${field}: expected ${expectedGaps} seg-gap-before class(es), got ${renderedGaps}`);
+      }
+      if (fk === 'advent-mp' && field === 'litany' && renderedGaps < 5) {
+        formFailures.push(`${fk}.${field}: Advent MP litany should render >= 5 stanza breaks, got ${renderedGaps}`);
+      }
     }
 
     // 4. Rubric presence (ADR 0013): every rubric in a checked field appears

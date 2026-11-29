@@ -1,5 +1,5 @@
 {
-  "extracted_at": "2026-11-29T00:48:10Z",
+  "extracted_at": "2026-11-29T21:29:02Z",
   "tool_versions": {
     "fitz": [
       "1.28.0",
@@ -8,24 +8,24 @@
     ]
   },
   "source_hashes": {
-    "tools/extract_offices.py": "91e22c906d24ec22f90263a3dcda44560f35d7ab6327deecbdab559d8815479f",
+    "tools/extract_offices.py": "33026eeedd79aa17c144b94375a6b5c7807c9322b625d5f460f783ea5707f120",
     "tools/extract_office_styles.py": "6c5861a7b84b5d2c42cab1f1a7f69a1fd4f806c2f3f3b439c9621273e095d492",
     "tools/normalize_offices.py": "9411c1db3e21adc364edaceb0ac9e80d623b64e51398e353eb5c1a02eec932ce",
     "tools/extract_psalter.py": "40cbe70258637faa84764c50f586de3546aa9036656c6662cc401e4b25111a68",
     "tools/extract_collects.py": "e8b8364afcf384a7b0d3bcc2e62b5aca64c2fb344f822f4d9f51c3d710e0ccb6",
     "tools/extract_fats.py": "4be8d66eda97592996196a648de3b67ffecaa0de285dd31020266103a593fe2b",
     "tools/convert_lectionary.py": "34d578ab67d09c9583fd23aaca09a79508cfbc43f7fc48e9322e43b025ef419a",
-    "tools/apply_corrections.py": "a085ee2d7eff420a06ae335ea880a9e5a79b980d5d11cb5a7aeb9e31a552fc11",
-    "tools/corrections_lib.py": "dcc72c7e18ef66e7cc2cad35ae3e424467235aa6357d7b28aafb864e5681e35d",
+    "tools/apply_corrections.py": "56b2023538bd113fc962bdde11904ce1f321a5c14b8c7000c9a0f655b6a8f967",
+    "tools/corrections_lib.py": "63e7d4fabcfe5e0018940be92a05ac3169fecf98ca545fc43e2c2784caed3109",
     "tools/extract_lib.py": "2d77e3c60dad78a693e88557fd84115815a62128355c04d78bd0c6f42014d72e",
-    "data/corrections.json": "5f926a2c21199ba4b0aaa9f3fd5225a944760f30600e589c641de522ca03999e",
+    "data/corrections.json": "23f0e80dcd4a9681bcfacfec33351249358599c99c4960e1f98519407f94ad8b",
     "data/monarch.json": "73dcad46443071b6cadd9d633a54adc15469d6938799ce0aa113debd9d02ccdb",
     "sources/bas_short_2026.csv": "909616851bf8c627428fbaf50ce894d72fc122a3b702843f1bad7c070850b89e",
     "sources/bas_short_2027.csv": "e065ec352132dd4ed481ca1d57f65778474ab7dd8a29c8bfc851c511cf45e01b"
   },
   "files": {
     "data/offices.json": {
-      "sha256": "8f53f0f54dace7f045bfb9c715002abf19deb00bc5ad4f351fa3b9238cd13bcb",
+      "sha256": "b161e2ace271591cfa9407e89658473630995469e53a7642af36ceec51706b4f",
       "entries": 32
     },
     "data/collects.json": {

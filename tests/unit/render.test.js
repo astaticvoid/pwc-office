@@ -1584,4 +1584,22 @@ describe('ADR 0029 editorial revisions and fidelity fixes', () => {
     expect(scriptureAttributionText('nrsvue', true)).toContain('KJV');
     expect(scriptureAttributionText('nrsvue', true)).toContain('\u00b130-day');
   });
+
+  test('gap_before emits seg-gap-before on leader, response, and amenMatch leader only', () => {
+    const html = renderSegments([
+      { type: 'leader', text: 'Petition one.' },
+      { type: 'response', text: 'Lord Jesus, come soon.' },
+      { type: 'leader', text: 'Petition two.', gap_before: true },
+      { type: 'response', text: 'Refrain.', gap_before: true },
+      { type: 'leader', text: 'Collect prayer. Amen.', gap_before: true },
+    ], {});
+    expect(html).toBe(
+      '<p class="seg-leader">Petition one.</p>'
+      + '<p class="seg-response">Lord Jesus, come soon.</p>'
+      + '<p class="seg-leader seg-gap-before">Petition two.</p>'
+      + '<p class="seg-response seg-gap-before">Refrain.</p>'
+      + '<p class="seg-leader seg-gap-before">Collect prayer.</p>'
+      + '<p class="seg-response">Amen.</p>',
+    );
+  });
 });

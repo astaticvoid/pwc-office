@@ -169,6 +169,7 @@ The extraction pipeline runs via `make extract`:
 
 All corrections live in `data/corrections.json` (ADR 0005) and are categorized by target:
 - `office_text`: `{office, field}` + substring replace (or whole-field list/dict for structural changes). Use `office: "*"` for identical shared rubrics.
+- `office_gaps`: `{office, field, match, gap_before}` prefix-matched cross-segment stanza spacing overrides (e.g., print-squeeze errata).
 - `psalter`: Psalm number + substring replace.
 - `fats`: Saint + field + substring replace.
 - `lectionary_citations`, `lectionary_psalms`, `lectionary_lessons`, `lectionary_names`, `lectionary_ranks`, `lectionary_colours`, `lectionary_notes`.
