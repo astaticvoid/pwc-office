@@ -184,8 +184,6 @@ Systemic extraction errors must be resolved in extractors, not patched in `corre
 - **Comments describe what is, not what was.** Do not include bug histories or previous implementations in comments. Use bare issue references (`#110`) for historical context. All tasks and bugs are tracked in GitHub Issues.
 - **Scratch files go in `scratch/`.** Any one-off helper scripts (patch scripts, split scripts, etc.) must be written to the gitignored `scratch/` directory at the repo root — never to the project root or `tools/`. This keeps `git status` clean.
 
-## Session Continuity & Local Context
+## Architecture Decisions (`docs/adr/`)
 
-- **Architecture Decision Records (`docs/adr/`):** Consult relevant ADRs before changing architecture, rubrics, data pipelines, licensing, or telemetry (especially ADR 0019 for rubric rulings, ADR 0029 for editorial reconciliations, and ADR 0030 for NRSVue compliance and zero-PII MAU counting). Record new non-confidential architectural decisions as ADRs and index them in `docs/adr/README.md`.
-- **Gitignored stakeholder & legal context:** Before modifying Scripture licensing, telemetry, privacy disclosures, or preparing a public release, check if gitignored files exist under `docs/legal/` (especially `docs/legal/pre-launch-checklist.md`) and `docs/feedback/`.
-- **Keep open launch context durable:** Whenever work surfaces open questions or non-code prerequisites for Mtr./author, Synod/Diocese, NCC, or App Store / Google Play review, persist them to gitignored `docs/legal/pre-launch-checklist.md` rather than leaving them only in chat transcripts. Never commit confidential contract terms, fee schedules, or private correspondence into tracked files.
+Consult relevant ADRs before changing architecture, rubrics, data pipelines, licensing, or telemetry (especially ADR 0019 for rubric rulings, ADR 0029 for editorial reconciliations, and ADR 0030 for NRSVue compliance and zero-PII MAU counting). Record new non-confidential architectural decisions as ADRs and index them in `docs/adr/README.md`.
