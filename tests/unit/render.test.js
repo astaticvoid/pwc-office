@@ -11,6 +11,7 @@ import {
   stripDanglingEditorsBrackets, MARKER_LABELS, dayMarkers, formatSeasonLabel,
   parsePsalmText, psalmDisplayMeta, parsePsalmCitation, resolveFatsCollects,
   extractVersesWithChapter, renderChapterHtml,
+  NRSVUE_COPYRIGHT_NOTICE, translationLabel, scriptureAttributionText,
 } from '../../web/render.js';
 
 const DATA_DIR = join(import.meta.dirname, '../../data');
@@ -1570,5 +1571,17 @@ describe('ADR 0029 editorial revisions and fidelity fixes', () => {
     expect(seasonalCollectPeriodIndex('2027-01-10', 'Epiphany', bounds)).toBe(1);
     const flatFallback = { christmas: '2026-12-25', epiphany: '2027-01-10', presentation: '2027-02-02' };
     expect(seasonalCollectPeriodIndex('2027-01-10', 'Epiphany', flatFallback)).toBe(1);
+  });
+
+  test('NRSVue license helpers format official acronym and copyright notice', () => {
+    expect(translationLabel('nrsvue')).toBe('NRSVue');
+    expect(translationLabel('kjv')).toBe('KJV');
+    expect(NRSVUE_COPYRIGHT_NOTICE).toContain('New Revised Standard Version Updated Edition');
+    expect(NRSVUE_COPYRIGHT_NOTICE).toContain('National Council of Churches of Christ in the United States of America');
+    expect(NRSVUE_COPYRIGHT_NOTICE).toContain('Copyright \u00a9 2021');
+    expect(scriptureAttributionText('nrsvue')).toBe(NRSVUE_COPYRIGHT_NOTICE);
+    expect(scriptureAttributionText('kjv')).toBe('Scripture: King James Version (KJV, Public Domain)');
+    expect(scriptureAttributionText('nrsvue', true)).toContain('KJV');
+    expect(scriptureAttributionText('nrsvue', true)).toContain('\u00b130-day');
   });
 });

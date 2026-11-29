@@ -142,16 +142,19 @@ export class DayCacheManager {
    * @param {Storage|null} [options.storage]
    * @param {typeof fetch} [options.fetchFn]
    * @param {boolean|null} [options.unrestricted]
+   * @param {() => string} [options.todayFn]
    */
   constructor({
     apiBase = '/api/v3/calendar',
     storage = null,
     fetchFn = null,
     unrestricted = null,
+    todayFn = todayUtcString,
   } = {}) {
     this.apiBase = apiBase;
     this.storage = storage || (typeof localStorage !== 'undefined' ? localStorage : null);
     this.fetchFn = fetchFn || (typeof fetch !== 'undefined' ? (url, init) => fetch(url, init) : null);
+    this.todayFn = typeof todayFn === 'function' ? todayFn : todayUtcString;
     this.unrestricted = unrestricted !== null
       ? Boolean(unrestricted)
       : (typeof window !== 'undefined' && Boolean(
@@ -199,9 +202,15 @@ export class DayCacheManager {
 
     if (!item) return null;
 
-    if (!this.unrestricted && item.expiresAt && Date.now() > item.expiresAt) {
-      await this.delete(dateStr, t);
-      return null;
+    if (!this.unrestricted) {
+      const targetDate = item.date || dateStr;
+      const isNrsvue = t === 'nrsvue' || (item.translation !== 'kjv' && t !== 'kjv');
+      const outsideWindow = isNrsvue && !isWithinTemporalWindow(targetDate, this.todayFn(), 30);
+      const expired = Boolean(item.expiresAt && Date.now() > item.expiresAt);
+      if (expired || outsideWindow) {
+        await this.delete(dateStr, t);
+        return null;
+      }
     }
 
     return item;
@@ -433,6 +442,7 @@ export class DayCacheManager {
  * @param {Storage|null} [options.storage]
  * @param {typeof fetch} [options.fetchFn]
  * @param {boolean|null} [options.unrestricted]
+ * @param {() => string} [options.todayFn]
  * @returns {DayCacheManager}
  */
 export function createDefaultDayCacheManager(options = {}) {
@@ -441,9 +451,10 @@ export function createDefaultDayCacheManager(options = {}) {
     storage = null,
     fetchFn = null,
     unrestricted = null,
+    todayFn = todayUtcString,
   } = options;
 
-  return new DayCacheManager({ apiBase, storage, fetchFn: fetchFn || defaultFetch, unrestricted });
+  return new DayCacheManager({ apiBase, storage, fetchFn: fetchFn || defaultFetch, unrestricted, todayFn });
 }
 
 

@@ -72,6 +72,7 @@ export default {
           headers: {
             "Content-Type": "application/json",
             "Cache-Control": "no-store",
+            "X-Robots-Tag": "noindex, nofollow, noai, noimageai",
             "Access-Control-Allow-Origin": "*",
             "Access-Control-Expose-Headers": "X-API-Version, X-Git-Commit, X-Environment",
             "X-API-Version": respApiVer,
@@ -128,6 +129,7 @@ export default {
             headers: {
               "Content-Type": "application/json",
               "Cache-Control": "no-store",
+              "X-Robots-Tag": "noindex, nofollow, noai, noimageai",
               "Access-Control-Allow-Origin": "*",
               "Access-Control-Expose-Headers": "X-API-Version, X-Git-Commit, X-Environment",
               "X-API-Version": reqApiVer,
@@ -195,6 +197,7 @@ export default {
     headers.set("Content-Type", "application/json");
     headers.set("Cache-Control", "private, no-cache, no-store");
     headers.set("Vary", "Authorization");
+    headers.set("X-Robots-Tag", "noindex, nofollow, noai, noimageai");
     headers.set("X-API-Version", apiVerHeader);
     headers.set("X-Environment", env.ENVIRONMENT || "unknown");
     headers.set("X-Git-Commit", env.GIT_COMMIT || "unknown");
@@ -216,6 +219,7 @@ function createError(status, message, extra = {}, env = {}, apiVersion = "3.0.0"
     headers: {
       "Content-Type": "application/json",
       "Cache-Control": "no-store",
+      "X-Robots-Tag": "noindex, nofollow, noai, noimageai",
       "Access-Control-Allow-Origin": "*",
       "Access-Control-Expose-Headers": "X-API-Version, X-Git-Commit, X-Environment",
       "X-API-Version": apiVer,

@@ -272,16 +272,19 @@ body {
   position: relative; width: 100%;
   background: var(--color-surface);
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  padding: 0.6rem 1.25rem calc(2.4rem + var(--safe-bottom));
+  padding: 0.6rem 1.25rem calc(1.6rem + var(--safe-bottom));
   transform: translateY(100%);
   transition: transform 0.28s cubic-bezier(0.32,0.72,0,1);
   max-width: 480px; margin: 0 auto;
+  max-height: calc(100vh - 1.5rem);
+  max-height: calc(100dvh - 1.5rem);
+  display: flex; flex-direction: column;
 }
 .settings-sheet[aria-hidden="false"] .settings-panel { transform: translateY(0); box-shadow: 0 -12px 40px rgba(0,0,0,0.22); }
 
 /* Grip handle */
 .settings-panel::before {
-  content: ''; display: block;
+  content: ''; display: block; flex-shrink: 0;
   width: 38px; height: 4px; border-radius: var(--radius-pill);
   background: var(--color-border);
   margin: 0.4rem auto 0.9rem;
@@ -289,13 +292,19 @@ body {
 
 .settings-header {
   display: flex; justify-content: space-between; align-items: center;
-  margin-bottom: 1.1rem;
+  flex-shrink: 0;
+  margin-bottom: 0.9rem;
   /* app chrome, not a liturgical head — small caps are the book's heading
      convention, and a sheet title is the one place they don't belong */
   font-family: var(--font-ui);
   font-size: var(--fs-ui); font-weight: 600;
   color: var(--color-heading);
   letter-spacing: 0.02em;
+}
+.settings-body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .sheet-close-btn {
   background: none; border: none; cursor: pointer;
@@ -304,7 +313,7 @@ body {
 
 .settings-row {
   display: flex; justify-content: space-between; align-items: center;
-  padding: 0.85rem 0; border-bottom: 1px solid var(--color-border);
+  padding: 0.68rem 0; border-bottom: 1px solid var(--color-border);
   gap: 1rem;
 }
 .settings-row:last-child { border-bottom: none; }
@@ -346,6 +355,20 @@ body {
   background: var(--color-nav-bg); color: var(--color-nav-text);
   box-shadow: 0 1px 2px rgba(0,0,0,0.15);
 }
+
+.settings-about {
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--sp-3);
+  margin-top: var(--sp-2);
+  font-family: var(--font-ui);
+  font-size: var(--fs-micro);
+  line-height: 1.5;
+  color: var(--color-muted);
+}
+.settings-about .settings-label { margin-bottom: var(--sp-1); }
+.settings-about p { margin: 0 0 var(--sp-2); }
+.settings-about p:last-child { margin-bottom: 0; }
+.settings-about a { color: var(--color-heading); text-decoration: underline; }
 
 /* The Opening toggle is the same seg shape as the office toggle — the shared
    .day-ctrl-seg/.day-ctrl-btn rules cover it; nothing opening-specific needed. */
@@ -721,6 +744,11 @@ body.book-mode .alt-panel + .alt-panel::before {
   margin: var(--sp-4) 0 var(--sp-2);
   padding-top: 0;
   border-top: none;
+}
+.reading-trans {
+  font-weight: 400;
+  font-size: 0.85em;
+  color: var(--color-muted);
 }
 .scripture-attr {
   font-family: var(--font-ui); font-size: var(--fs-micro); color: var(--color-muted);

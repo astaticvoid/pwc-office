@@ -42,7 +42,7 @@ describe('DayCacheManager (ADR 0025)', () => {
   });
 
   it('stores and retrieves cached unified day payload', async () => {
-    const manager = new DayCacheManager();
+    const manager = new DayCacheManager({ todayFn: () => '2026-09-03' });
     const dayData = {
       date: '2026-09-03',
       name: 'Gregory the Great',
@@ -76,7 +76,7 @@ describe('DayCacheManager (ADR 0025)', () => {
   });
 
   it('purges entries older than 30 days', async () => {
-    const manager = new DayCacheManager();
+    const manager = new DayCacheManager({ todayFn: () => '2026-09-03' });
     const today = '2026-09-03';
 
     await manager.set('2026-09-03', {
@@ -151,7 +151,7 @@ describe('DayCacheManager (ADR 0025)', () => {
       json: async () => mockPayload,
     });
 
-    const manager = new DayCacheManager({ fetchFn });
+    const manager = new DayCacheManager({ fetchFn, todayFn: () => '2026-09-03' });
     const result = await manager.getDay('2026-09-03');
     expect(fetchFn).toHaveBeenCalledWith('/api/v3/calendar?date=2026-09-03&translation=nrsvue');
     expect(result.name).toBe('Gregory the Great');
@@ -177,7 +177,7 @@ describe('DayCacheManager (ADR 0025)', () => {
       json: async () => mockBatch,
     });
 
-    const manager = new DayCacheManager({ fetchFn });
+    const manager = new DayCacheManager({ fetchFn, todayFn: () => '2026-09-03' });
     await manager.prefetchBatch('2026-09-03', '2026-09-04');
 
     expect(fetchFn).toHaveBeenCalledWith('/api/v3/calendar?start=2026-09-03&end=2026-09-04&translation=nrsvue');
@@ -188,7 +188,7 @@ describe('DayCacheManager (ADR 0025)', () => {
   });
 
   it('clearAll removes all pwc-day keys from cache', async () => {
-    const manager = new DayCacheManager();
+    const manager = new DayCacheManager({ todayFn: () => '2026-09-03' });
     await manager.set('2026-09-03', { date: '2026-09-03', name: 'Day 1' });
     await manager.set('2026-09-04', { date: '2026-09-04', name: 'Day 2' });
 
@@ -234,6 +234,21 @@ describe('DayCacheManager (ADR 0025)', () => {
     const manager = new DayCacheManager({ fetchFn });
     const result = await manager.prefetchBatch('2026-09-03', '2026-09-03');
     expect(result).toBeNull();
+  });
+
+  it('evicts cached NRSVue entries outside the ±30-day viewing window even before expiresAt', async () => {
+    let fakeToday = '2026-09-03';
+    const manager = new DayCacheManager({ todayFn: () => fakeToday });
+    await manager.set('2026-09-03', {
+      date: '2026-09-03',
+      translation: 'nrsvue',
+      expiresAt: Date.now() + 30 * 86400000,
+    }, 'nrsvue');
+    expect(await manager.get('2026-09-03', 'nrsvue')).not.toBeNull();
+
+    // Advance clock past ±30 days even though expiresAt has not elapsed
+    fakeToday = '2026-10-05';
+    expect(await manager.get('2026-09-03', 'nrsvue')).toBeNull();
   });
 
   it('clearAll dedupes count if keys are present in both storage and memory fallback', async () => {

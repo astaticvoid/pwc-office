@@ -936,6 +936,34 @@ function renderScriptureChoiceTabs(parts, renderContent) {
   return `<div class="alt-block"><div class="alt-tabs" role="tablist">${tabsHtml}</div>${panelsHtml}</div>`;
 }
 
+export const NRSVUE_COPYRIGHT_NOTICE =
+  'Scripture quotations are taken from the New Revised Standard Version Updated Edition, Copyright \u00a9 2021 National Council of Churches of Christ in the United States of America. Used by permission. All rights reserved worldwide.';
+
+/**
+ * Return the approved acronym/label for a translation code.
+ * @param {string} translation
+ * @returns {string}
+ */
+export function translationLabel(translation) {
+  return translation === 'kjv' ? 'KJV' : 'NRSVue';
+}
+
+/**
+ * Return the Scripture copyright/attribution line for the office footer.
+ * @param {string} translation
+ * @param {boolean} [isKjvOutsideWindow=false]
+ * @returns {string}
+ */
+export function scriptureAttributionText(translation, isKjvOutsideWindow = false) {
+  if (isKjvOutsideWindow && translation !== 'kjv') {
+    return 'Scripture: KJV (Showing KJV outside \u00b130-day window)';
+  }
+  if (translation === 'kjv') {
+    return 'Scripture: King James Version (KJV, Public Domain)';
+  }
+  return NRSVUE_COPYRIGHT_NOTICE;
+}
+
 /**
  * Render a scripture reading object to HTML.
  * Supports pre-rendered html (v2), structured pure-data (v3),

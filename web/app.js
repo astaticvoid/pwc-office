@@ -8,7 +8,7 @@ import {
   collectSecondaryPage, collectCommemorations, assembleSections, formatLiturgicalText, invitatorySegments, phosHilaronSegments,
   splitPsalmRubrics, splitReadingRubrics,
   parsePsalmCitation, parsePsalmText, psalmDisplayMeta,
-  renderScriptureReading,
+  renderScriptureReading, scriptureAttributionText, translationLabel,
   collectPageNum, lookupCollect, lookupFatsEntry, resolveFatsCollects, penitentialSegments,
   dayMarkers,
 } from './render.js';
@@ -1329,10 +1329,8 @@ async function render(dateStr, officeType, translation) {
   }
 
   const isKjvOutsideWindow = (isShowingKjv && translation !== 'kjv');
-  const displayAttrTrans = isKjvOutsideWindow
-    ? 'KJV (Showing KJV outside ±30-day window)'
-    : translation.toUpperCase();
-  html += `<p class="scripture-attr" id="scripture-attr">Scripture: ${esc(displayAttrTrans)}</p>`;
+  const displayAttr = scriptureAttributionText(translation, isKjvOutsideWindow);
+  html += `<p class="scripture-attr" id="scripture-attr">${esc(displayAttr)}</p>`;
 
   contentEl.innerHTML = html;
 
@@ -1394,6 +1392,8 @@ async function fillScripture(root, translation, dateStr, day) {
     }
 
     const isKjvOutside = ((dayReadings?.isFallback || dayReadings?.translation === 'kjv') && translation !== 'kjv');
+    let renderedNrsvueCount = 0;
+    let renderedKjvCount = 0;
 
     for (const el of els) {
       const rawCitation = el.dataset.citation;
@@ -1409,15 +1409,40 @@ async function fillScripture(root, translation, dateStr, day) {
 
       if (readingHtml) {
         el.innerHTML = readingHtml;
+        const isKjvReading = Boolean(reading.isFallback || reading.translation === 'kjv' || isKjvOutside || translation === 'kjv');
+        const actualTrans = isKjvReading ? 'kjv' : 'nrsvue';
+        if (isKjvReading) renderedKjvCount++;
+        else renderedNrsvueCount++;
+
+        const headingOwner = el.closest('.alt-block') || el;
+        const headingEl = headingOwner.previousElementSibling;
+        const isHiddenBranch = Boolean(el.closest('.alt-panel-hidden'));
+        if (headingEl && headingEl.classList.contains('reading-heading') && !isHiddenBranch) {
+          let transSpan = headingEl.querySelector('.reading-trans');
+          if (!transSpan) {
+            transSpan = document.createElement('span');
+            transSpan.className = 'reading-trans';
+            headingEl.appendChild(transSpan);
+          }
+          transSpan.textContent = ` (${translationLabel(actualTrans)})`;
+        }
+
         if ((reading.isFallback || reading.translation === 'kjv' || isKjvOutside) && translation !== 'kjv') {
           const noteText = isKjvOutside
             ? '[Showing KJV — outside ±30-day window]'
-            : '[KJV shown — NRSVUE unavailable for this reading]';
+            : '[KJV shown — NRSVue unavailable for this reading]';
           el.innerHTML += `<p class="scripture-fallback-note">${noteText}</p>`;
         }
       } else {
         el.innerHTML = `<p class="error-msg">Text unavailable: ${esc(rawCitation)}</p>`;
       }
+    }
+
+    const attr = document.getElementById('scripture-attr');
+    if (attr && (renderedNrsvueCount > 0 || renderedKjvCount > 0)) {
+      const effectiveIsKjvOutside = isKjvOutside || (renderedNrsvueCount === 0 && renderedKjvCount > 0 && translation !== 'kjv');
+      const effectiveTrans = effectiveIsKjvOutside ? translation : (renderedNrsvueCount > 0 ? 'nrsvue' : translation);
+      attr.textContent = scriptureAttributionText(effectiveTrans, effectiveIsKjvOutside);
     }
   } catch (e) {
     for (const el of els) {
@@ -1440,7 +1465,7 @@ function switchTranslation(newTranslation) {
     el.innerHTML = '<p class="loading">Loading…</p>';
   });
   const attr = document.getElementById('scripture-attr');
-  if (attr) attr.textContent = `Scripture: ${newTranslation.toUpperCase()}`;
+  if (attr) attr.textContent = scriptureAttributionText(newTranslation, false);
   fillScripture(root, newTranslation, state.date, state.day);
 }
 

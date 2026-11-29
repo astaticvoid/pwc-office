@@ -604,6 +604,20 @@ test.describe('Translation switch', () => {
     await expect(page.locator('#nav-translation')).toHaveValue('kjv');
     await expect(page.locator('#scripture-attr')).toContainText('KJV');
   });
+
+  test('NRSVue attribution, acronym casing, citation tag, and About credits are compliant', async ({ page }) => {
+    await gotoOffice(page, DATE, 'mp');
+    await expect(page.locator('.scripture-block').first()).not.toBeEmpty({ timeout: CONTENT_TIMEOUT });
+    await expect(page.locator('#scripture-attr')).toContainText(
+      'New Revised Standard Version Updated Edition, Copyright © 2021 National Council of Churches of Christ in the United States of America'
+    );
+    await expect(page.locator('.reading-heading').first()).toContainText('(NRSVue)');
+
+    await openSettings(page);
+    await expect(page.locator('#nav-translation option[value="nrsvue"]')).toHaveText('NRSVue');
+    await expect(page.locator('.settings-about')).toContainText('Diocese of New Westminster');
+    await expect(page.locator('.settings-about a[href="privacy.html"]')).toBeVisible();
+  });
 });
 
 // ── Observance toggle ─────────────────────────────────────────────────────────
