@@ -5,7 +5,7 @@ DEPLOY_TARGET ?= diocese
 EVAL_AUTH_TOKEN :=
 export
 
-.PHONY: lint-css check-conservation venv extract-baseline extract-diff invalidate-production test test-unit test-smoke test-seasonal test-full test-tools build check-dist check-integrity check-text audit-errata intake-year serve serve-fg serve-dist stop status restart deploy test-web validate fetch-sources extract mobile-sync mobile-bump-version mobile-ios mobile-ios-upload mobile-android mobile-smoke qa lint lint-js lint-ts lint-py test-mutations hooks slice-readings audit-copyright deploy-worker-staging deploy-worker-prod sync-r2 deploy-pages-staging deploy-pages-prod deploy-aws-staging deploy-aws-prod test-prod
+.PHONY: lint-css check-conservation venv extract-baseline extract-diff invalidate-production test test-unit test-smoke test-seasonal test-full test-tools build check-dist check-integrity check-text audit-errata intake-year report-mau serve serve-fg serve-dist stop status restart deploy test-web validate fetch-sources extract mobile-sync mobile-bump-version mobile-ios mobile-ios-upload mobile-android mobile-smoke qa lint lint-js lint-ts lint-py test-mutations hooks slice-readings audit-copyright deploy-worker-staging deploy-worker-prod sync-r2 deploy-pages-staging deploy-pages-prod deploy-aws-staging deploy-aws-prod test-prod
 
 PORT      ?= 8080
 PORT_DIST ?= 8081
@@ -459,6 +459,9 @@ slice-readings:
 
 audit-copyright:
 	$(PYTHON) tools/audit_copyright_leak.py --dist-dir dist
+
+report-mau:
+	$(PYTHON) tools/report_mau.py $(ARGS)
 
 WRANGLER_FLAGS ?= $(if $(WRANGLER_PROFILE),--profile $(WRANGLER_PROFILE),)
 

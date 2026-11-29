@@ -50,6 +50,65 @@ export function todayUtcString() {
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
 }
 
+const MAU_STORAGE_KEY = 'pwc-mau-state';
+
+/**
+ * Generate a random RFC 4122 UUID v4 string.
+ * @returns {string}
+ */
+function generateUuidV4() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID().toLowerCase();
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = Math.floor(Math.random() * 16);
+    const v = c === 'x' ? r : ((r & 0x3) | 0x8);
+    return v.toString(16);
+  });
+}
+
+/**
+ * Return this month's anonymous MAU token if it has not yet been reported
+ * in `monthStr` (YYYY-MM). Rotates to a fresh UUID when the month changes.
+ * @param {Storage|null} storage
+ * @param {string} [monthStr]
+ * @returns {string|null}
+ */
+export function getPendingMauId(storage, monthStr = todayUtcString().slice(0, 7)) {
+  if (!storage) return null;
+  try {
+    const raw = storage.getItem(MAU_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.month === monthStr && typeof parsed.id === 'string' && parsed.id) {
+        return parsed.reported ? null : parsed.id;
+      }
+    }
+    const id = generateUuidV4();
+    storage.setItem(MAU_STORAGE_KEY, JSON.stringify({ month: monthStr, id, reported: false }));
+    return id;
+  } catch (e) {
+    return null;
+  }
+}
+
+/**
+ * Record that the current month's anonymous MAU token has been reported.
+ * @param {Storage|null} storage
+ * @param {string} [monthStr]
+ */
+export function markMauReported(storage, monthStr = todayUtcString().slice(0, 7)) {
+  if (!storage) return;
+  try {
+    const raw = storage.getItem(MAU_STORAGE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.month === monthStr && !parsed.reported) {
+      storage.setItem(MAU_STORAGE_KEY, JSON.stringify({ ...parsed, reported: true }));
+    }
+  } catch (e) {}
+}
+
 /**
  * Wraps global fetch to optionally inject auth tokens and absolute origins at build time.
  */
@@ -72,6 +131,25 @@ export async function defaultFetch(url, init = {}) {
   }
   headers.set('X-Client-Version', versionPlaceholder.startsWith('__') ? 'dev' : versionPlaceholder);
   headers.set('X-Client-Platform', platform);
+
+  const isCalendarApi = typeof url === 'string'
+    && (url.startsWith('/api/v3/calendar') || url.startsWith('/api/v2/calendar'));
+  const isLocalBrowserDev = typeof window !== 'undefined'
+    && platform === 'web'
+    && (window.location?.hostname === 'localhost' || window.location?.hostname === '127.0.0.1');
+  let mauStorage = null;
+  let pendingMauId = null;
+  const monthStr = todayUtcString().slice(0, 7);
+  if (isCalendarApi && !isLocalBrowserDev && !headers.has('X-Client-Mau-Id')) {
+    try {
+      mauStorage = typeof localStorage !== 'undefined' ? localStorage : null;
+    } catch (e) {}
+    pendingMauId = getPendingMauId(mauStorage, monthStr);
+    if (pendingMauId) {
+      headers.set('X-Client-Mau-Id', pendingMauId);
+    }
+  }
+
   newInit.headers = headers;
 
   // 10-second timeout to prevent hung/zombie connections on dead mobile networks
@@ -91,7 +169,11 @@ export async function defaultFetch(url, init = {}) {
     targetUrl = originPlaceholder.replace(/\/+$/, '') + targetUrl;
   }
 
-  return fetch(targetUrl, newInit);
+  const res = await fetch(targetUrl, newInit);
+  if (pendingMauId && res && res.ok && mauStorage) {
+    markMauReported(mauStorage, monthStr);
+  }
+  return res;
 }
 
 export function collectDayCitations(day) {
@@ -155,9 +237,10 @@ export class DayCacheManager {
     this.storage = storage || (typeof localStorage !== 'undefined' ? localStorage : null);
     this.fetchFn = fetchFn || (typeof fetch !== 'undefined' ? (url, init) => fetch(url, init) : null);
     this.todayFn = typeof todayFn === 'function' ? todayFn : todayUtcString;
+    const isNativeCapacitor = typeof window !== 'undefined' && Boolean(window.__pwcPlugins?.Capacitor?.isNativePlatform?.());
     this.unrestricted = unrestricted !== null
       ? Boolean(unrestricted)
-      : (typeof window !== 'undefined' && Boolean(
+      : (typeof window !== 'undefined' && !isNativeCapacitor && Boolean(
           window.location.hostname === 'localhost' ||
           window.location.hostname === '127.0.0.1' ||
           (window.location.search && (window.location.search.includes('unrestricted=1') || window.location.search.includes('debug=1')))

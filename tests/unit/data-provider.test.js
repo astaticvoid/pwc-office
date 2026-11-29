@@ -5,6 +5,8 @@ import {
   DayCacheManager,
   createDefaultDayCacheManager,
   defaultFetch,
+  getPendingMauId,
+  markMauReported,
 } from '../../web/data-provider.js';
 
 describe('Temporal window calculations', () => {
@@ -455,6 +457,95 @@ describe('Cloudflare Worker metadata and endpoints', () => {
     expect(res.headers.get('X-Environment')).toBe('production');
   });
 });
+
+describe('Privacy-preserving monthly MAU token', () => {
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+  function makeStorage() {
+    const store = {};
+    return {
+      getItem: (k) => (k in store ? store[k] : null),
+      setItem: (k, v) => { store[k] = String(v); },
+      removeItem: (k) => { delete store[k]; },
+      clear: () => { Object.keys(store).forEach(k => delete store[k]); },
+      key: (i) => Object.keys(store)[i] ?? null,
+      get length() { return Object.keys(store).length; },
+    };
+  }
+
+  it('generates once per month, suppresses duplicates after reporting, and rotates next month', () => {
+    const storage = makeStorage();
+    const idNov = getPendingMauId(storage, '2026-11');
+    expect(idNov).toMatch(UUID_RE);
+    expect(getPendingMauId(storage, '2026-11')).toBe(idNov);
+
+    markMauReported(storage, '2026-11');
+    expect(getPendingMauId(storage, '2026-11')).toBeNull();
+
+    const idDec = getPendingMauId(storage, '2026-12');
+    expect(idDec).toMatch(UUID_RE);
+    expect(idDec).not.toBe(idNov);
+  });
+
+  it('defaultFetch attaches X-Client-Mau-Id once per month on calendar API calls only', async () => {
+    const origFetch = globalThis.fetch;
+    const hadLs = Object.prototype.hasOwnProperty.call(globalThis, 'localStorage');
+    const origLs = globalThis.localStorage;
+    const mockStorage = makeStorage();
+    Object.defineProperty(globalThis, 'localStorage', {
+      value: mockStorage,
+      configurable: true,
+      writable: true,
+    });
+    const mockFetch = vi.fn().mockImplementation(async () => new Response(JSON.stringify({ ok: true }), { status: 200 }));
+    globalThis.fetch = mockFetch;
+
+    try {
+      await defaultFetch('/api/v3/calendar?date=2026-11-29');
+      await defaultFetch('/api/v3/calendar?date=2026-11-30');
+      await defaultFetch('data/offices.json');
+
+      expect(mockFetch).toHaveBeenCalledTimes(3);
+      const firstHeaders = mockFetch.mock.calls[0][1].headers;
+      const secondHeaders = mockFetch.mock.calls[1][1].headers;
+      const staticHeaders = mockFetch.mock.calls[2][1].headers;
+
+      expect(firstHeaders.get('X-Client-Mau-Id')).toMatch(UUID_RE);
+      expect(secondHeaders.get('X-Client-Mau-Id')).toBeNull();
+      expect(staticHeaders.get('X-Client-Mau-Id')).toBeNull();
+    } finally {
+      globalThis.fetch = origFetch;
+      if (hadLs) {
+        Object.defineProperty(globalThis, 'localStorage', { value: origLs, configurable: true, writable: true });
+      } else {
+        delete globalThis.localStorage;
+      }
+    }
+  });
+
+  it('enforces temporal window in native Capacitor apps even when hosted at localhost', () => {
+    const hadWindow = Object.prototype.hasOwnProperty.call(globalThis, 'window');
+    const origWindow = globalThis.window;
+    // @ts-expect-error test mock
+    globalThis.window = {
+      location: { hostname: 'localhost', search: '' },
+      // @ts-expect-error test mock
+      __pwcPlugins: { Capacitor: { isNativePlatform: () => true, getPlatform: () => 'ios' } },
+    };
+    try {
+      const manager = new DayCacheManager();
+      expect(manager.unrestricted).toBe(false);
+    } finally {
+      if (hadWindow) {
+        globalThis.window = origWindow;
+      } else {
+        // @ts-expect-error test mock
+        delete globalThis.window;
+      }
+    }
+  });
+});
+
 
 
 

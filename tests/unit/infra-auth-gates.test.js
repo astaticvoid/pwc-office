@@ -229,3 +229,97 @@ describe('Cloudflare Pages Functions Middleware Gate', () => {
     expect(setCookie).toContain('Secure');
   });
 });
+
+describe('Worker NRSVue safeguard headers and zero-PII MAU recording', () => {
+  const validUuid = '11111111-2222-4333-8444-555555555555';
+  const todayUtc = new Date();
+  const todayStr = `${todayUtc.getUTCFullYear()}-${String(todayUtc.getUTCMonth() + 1).padStart(2, '0')}-${String(todayUtc.getUTCDate()).padStart(2, '0')}`;
+  const monthStr = todayStr.slice(0, 7);
+
+  function makeEnv(putImpl = async () => {}) {
+    return {
+      ENVIRONMENT: 'production',
+      BASIC_AUTH: 'Basic b2ZmaWNlOmRhaWx5',
+      GIT_COMMIT: 'test-commit',
+      PRIVATE_DATA: {
+        get: async () => ({
+          body: JSON.stringify({ date: todayStr }),
+          httpEtag: '"etag"',
+          writeHttpMetadata() {},
+        }),
+        put: putImpl,
+      },
+    };
+  }
+
+  it('allows X-Client-Mau-Id in OPTIONS preflight and sets X-Robots-Tag on API responses', async () => {
+    const optRes = await worker.fetch(
+      new Request('https://api.praywithoutceasing.ca/api/v3/calendar', { method: 'OPTIONS' }),
+      makeEnv()
+    );
+    expect(optRes.status).toBe(204);
+    expect(optRes.headers.get('Access-Control-Allow-Headers')).toContain('X-Client-Mau-Id');
+
+    const getRes = await worker.fetch(
+      new Request(`https://api.praywithoutceasing.ca/api/v3/calendar?date=${todayStr}`, {
+        headers: { Authorization: 'Basic b2ZmaWNlOmRhaWx5' },
+      }),
+      makeEnv()
+    );
+    expect(getRes.status).toBe(200);
+    expect(getRes.headers.get('X-Robots-Tag')).toBe('noindex, nofollow, noai, noimageai');
+  });
+
+  it('writes metrics/{env}/mau/{YYYY-MM}/{platform}/{uuid} via ctx.waitUntil for valid headers', async () => {
+    const writes = [];
+    const env = makeEnv(async (key, val) => { writes.push([key, val]); });
+    const waited = [];
+    const ctx = { waitUntil: (p) => waited.push(p) };
+
+    const res = await worker.fetch(
+      new Request(`https://api.praywithoutceasing.ca/api/v3/calendar?date=${todayStr}`, {
+        headers: {
+          Authorization: 'Basic b2ZmaWNlOmRhaWx5',
+          'X-Client-Platform': 'ios',
+          'X-Client-Mau-Id': validUuid.toUpperCase(),
+        },
+      }),
+      env,
+      ctx
+    );
+    expect(res.status).toBe(200);
+    await Promise.all(waited);
+    expect(writes).toEqual([
+      [`metrics/production/mau/${monthStr}/ios/${validUuid}`, ''],
+    ]);
+  });
+
+  it('ignores malformed/traversal UUIDs or unknown platforms and survives R2 put errors', async () => {
+    const writes = [];
+    const env = makeEnv(async (key) => {
+      writes.push(key);
+      throw new Error('R2 write error');
+    });
+
+    for (const [platform, mauId] of [
+      ['ios', '../etc/passwd'],
+      ['ios', 'not-a-uuid'],
+      ['desktop', validUuid],
+      ['web', validUuid],
+    ]) {
+      const res = await worker.fetch(
+        new Request(`https://api.praywithoutceasing.ca/api/v3/calendar?date=${todayStr}`, {
+          headers: {
+            Authorization: 'Basic b2ZmaWNlOmRhaWx5',
+            'X-Client-Platform': platform,
+            'X-Client-Mau-Id': mauId,
+          },
+        }),
+        env
+      );
+      expect(res.status).toBe(200);
+    }
+    expect(writes).toEqual([`metrics/production/mau/${monthStr}/web/${validUuid}`]);
+  });
+});
+

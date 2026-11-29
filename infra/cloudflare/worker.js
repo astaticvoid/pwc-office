@@ -1,7 +1,10 @@
 /* global URL, Response, Headers, console */
 
+const UUID_V4_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const ALLOWED_MAU_PLATFORMS = new Set(["web", "ios", "android"]);
+
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     try {
       const url = new URL(request.url);
       const method = request.method;
@@ -13,7 +16,7 @@ export default {
           headers: {
             "Access-Control-Allow-Origin": "*",
             "Access-Control-Allow-Methods": "GET, OPTIONS",
-            "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Client-Version, X-Client-Platform",
+            "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Client-Version, X-Client-Platform, X-Client-Mau-Id",
             "Access-Control-Expose-Headers": "X-API-Version, X-Git-Commit, X-Environment",
             "Access-Control-Max-Age": "86400",
           },
@@ -186,6 +189,24 @@ export default {
     const object = await env.PRIVATE_DATA.get(r2Key);
     if (object === null) {
       return createError(404, "Data not found for requested date/translation.", {}, env, reqApiVer);
+    }
+
+    if (resource === "calendar" && typeof env.PRIVATE_DATA.put === "function") {
+      const mauId = request.headers.get("X-Client-Mau-Id");
+      const platform = (request.headers.get("X-Client-Platform") || "").toLowerCase();
+      if (mauId && UUID_V4_RE.test(mauId) && ALLOWED_MAU_PLATFORMS.has(platform)) {
+        const monthStr = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, "0")}`;
+        const envBucket = env.ENVIRONMENT === "production" ? "production" : "staging";
+        const mauKey = `metrics/${envBucket}/mau/${monthStr}/${platform}/${mauId.toLowerCase()}`;
+        const writePromise = Promise.resolve()
+          .then(() => env.PRIVATE_DATA.put(mauKey, ""))
+          .catch(() => {});
+        if (ctx && typeof ctx.waitUntil === "function") {
+          ctx.waitUntil(writePromise);
+        } else {
+          await writePromise;
+        }
+      }
     }
 
     const apiVerHeader = version === "v3" ? "3.0.0" : (version === "v2" ? "2.0.0" : "1.0.0");
