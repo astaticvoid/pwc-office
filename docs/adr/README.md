@@ -31,6 +31,7 @@
 | [0027](./0027-theme-preference-posture.md) | Theme Preference Posture — Auto by Default with Explicit Overrides | Accepted |
 | [0028](./0028-diocese-infrastructure-and-v3-pipeline.md) | Diocese Infrastructure Cutover and API v3 Data Pipeline | Accepted |
 | [0029](./0029-author-editorial-revisions-and-liturgical-reconciliation.md) | Author editorial revisions and liturgical reconciliation | Accepted |
+| [0030](./0030-nrsvue-compliance-and-zero-pii-mau-telemetry.md) | NRSVue compliance, anti-scraping safeguards, and zero-PII MAU telemetry | Accepted |
 
 ## Status values
 - **Proposed** — decision documented, awaiting review/adoption

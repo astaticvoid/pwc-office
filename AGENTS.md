@@ -72,6 +72,7 @@ node tools/coherence_score.cjs V.json A.json  # composite quality score (thresho
 make check-integrity              # verify data/ hashes match extract_manifest.json
 make intake-year                  # report lectionary CSV decisions for an upcoming year
 make audit-errata                 # check data/offices.json against docs/errata/
+make report-mau                   # summarize per-platform MAUs from R2 (NRSVue reporting)
 make check-text --strict          # scan for PDF extraction artifacts
 node tools/compare_staging.cjs [date] [mp|ep]  # A/B diff staging vs production DOM
 node tools/review_form.cjs FORM   # line-numbered text renderer for manual review
@@ -81,6 +82,7 @@ make build                        # assemble dist/ (copies web/, dereferences da
 make check-dist                   # build dist/ + run tools/check_dist.py validation
 make serve-dist                   # serve dist/ on :8081 (for pre-deploy verification)
 make mobile-sync                  # build dist/ + cap sync + verify native asset parity
+make mobile-smoke                 # boot iOS Simulator + Android AVD smoke check
 make mobile-bump-version          # increment iOS CFBundleVersion in project.pbxproj
 make mobile-ios                   # mobile-sync + open Xcode
 make mobile-ios-build             # mobile-sync + headless iOS release build
@@ -181,3 +183,9 @@ Systemic extraction errors must be resolved in extractors, not patched in `corre
 - **Production deploys require approval:** Never run `make promote` unprompted. Staging deploys are safe to run.
 - **Comments describe what is, not what was.** Do not include bug histories or previous implementations in comments. Use bare issue references (`#110`) for historical context. All tasks and bugs are tracked in GitHub Issues.
 - **Scratch files go in `scratch/`.** Any one-off helper scripts (patch scripts, split scripts, etc.) must be written to the gitignored `scratch/` directory at the repo root — never to the project root or `tools/`. This keeps `git status` clean.
+
+## Session Continuity & Local Context
+
+- **Architecture Decision Records (`docs/adr/`):** Consult relevant ADRs before changing architecture, rubrics, data pipelines, licensing, or telemetry (especially ADR 0019 for rubric rulings, ADR 0029 for editorial reconciliations, and ADR 0030 for NRSVue compliance and zero-PII MAU counting). Record new non-confidential architectural decisions as ADRs and index them in `docs/adr/README.md`.
+- **Gitignored stakeholder & legal context:** Before modifying Scripture licensing, telemetry, privacy disclosures, or preparing a public release, check if gitignored files exist under `docs/legal/` (especially `docs/legal/pre-launch-checklist.md`) and `docs/feedback/`.
+- **Keep open launch context durable:** Whenever work surfaces open questions or non-code prerequisites for Mtr./author, Synod/Diocese, NCC, or App Store / Google Play review, persist them to gitignored `docs/legal/pre-launch-checklist.md` rather than leaving them only in chat transcripts. Never commit confidential contract terms, fee schedules, or private correspondence into tracked files.
