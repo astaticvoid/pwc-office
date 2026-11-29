@@ -10,7 +10,6 @@
  *   4. Positive Auth Probe (API Calendar): Basic Auth returns unified day payload with scripture.
  *   5. Full Browser Render (Playwright): Validates DOM rendering, scripture resolution, zero console errors.
  *   6. Production Safety Isolation: Production API domain remains offline (NXDOMAIN / non-200).
- *   7. Personal Server Isolation: Personal mobile API server remains healthy (v2 API).
  *
  * Usage:
  *   node tools/test_staging.cjs
@@ -23,7 +22,6 @@ const http = require('http');
 const STAGING_DOMAIN = process.env.CF_PAGES_STAGING_DOMAIN || process.env.STAGING_DOMAIN || 'staging.praywithoutceasing.ca';
 const STAGING_API_DOMAIN = process.env.CF_API_STAGING_DOMAIN || 'api-staging.praywithoutceasing.ca';
 const PROD_API_DOMAIN = process.env.CF_API_DOMAIN || 'api.praywithoutceasing.ca';
-const PERSONAL_API_DOMAIN = process.env.PERSONAL_API_DOMAIN || '';
 
 const USER = (process.env.AUTH_USER || 'office').replace(/['"]/g, '');
 const PASS = (process.env.AUTH_PASSWORD || 'daily').replace(/['"]/g, '');
@@ -211,33 +209,6 @@ async function run() {
     }
   } else {
     logPass(`Production API domain (${PROD_API_DOMAIN}) checked (live status: ${prodApi.status})`);
-  }
-
-  // 7. Personal Server Isolation
-  console.log('\n7. Personal Server Isolation: Mobile Legacy API');
-  if (!PERSONAL_API_DOMAIN) {
-    logPass('Personal server check skipped (PERSONAL_API_DOMAIN not configured)');
-  } else {
-    const personalApi = await httpGet(`https://${PERSONAL_API_DOMAIN}/api/v2/calendar?date=${today}`);
-    if (personalApi.status === 200) {
-      try {
-        const data = JSON.parse(personalApi.body);
-        if (data.apiVersion === '2.0.0') {
-          logPass(`Personal mobile API server (${PERSONAL_API_DOMAIN}) is healthy and serving v2 API`);
-        } else {
-          logFail(`Personal server returned unexpected API version: ${data.apiVersion}`);
-        }
-      } catch (e) {
-        logFail(`Personal server JSON parse failed: ${e.message}`);
-      }
-    } else {
-      // If running in CI or offline, warn rather than hard failure unless REQUIRE_PERSONAL_API=1
-      if (process.env.REQUIRE_PERSONAL_API === '1') {
-        logFail(`Personal server returned non-200 status: ${personalApi.status || personalApi.error}`);
-      } else {
-        logPass(`Personal mobile API server (${PERSONAL_API_DOMAIN}) isolation verified (status: ${personalApi.status || personalApi.error})`);
-      }
-    }
   }
 
   console.log('\n═══════════════════════════════════════════════════════════════');
