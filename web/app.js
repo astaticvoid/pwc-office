@@ -15,7 +15,6 @@ import {
 import {
   createDefaultDayCacheManager,
   isWithinTemporalWindow,
-  todayUtcString,
 } from './data-provider.js';
 
 // ── Data path ─────────────────────────────────────────────────────────────────
@@ -125,10 +124,16 @@ function initNativeFeatures() {
     }
   });
 
-  // External links — open in device browser
+  // External links — open in device browser; in-app Privacy Policy navigates inside WebView
   document.addEventListener('click', e => {
-    const link = e.target instanceof Element ? e.target.closest('a') : null;
-    if (link && link.href && !link.href.startsWith(window.location.origin) && link.href.startsWith('http')) {
+    const link = e.target instanceof Element ? /** @type {HTMLAnchorElement|null} */ (e.target.closest('a')) : null;
+    if (!link || !link.href) return;
+    if (link.pathname && link.pathname.endsWith('/privacy.html')) {
+      e.preventDefault();
+      window.location.href = link.href;
+      return;
+    }
+    if (!link.href.startsWith(window.location.origin) && link.href.startsWith('http')) {
       e.preventDefault();
       window.__pwcPlugins.Browser.open({ url: link.href }).catch(() => {});
     }
@@ -266,12 +271,16 @@ function fetchPsalm(num) {
 export const dayCacheManager = createDefaultDayCacheManager({
   apiBase: '/api/v3/calendar',
   storage: typeof localStorage !== 'undefined' ? localStorage : null,
+  todayFn: todayStr,
 });
 
 /** Fetch the unified day entry for `dateStr` (YYYY-MM-DD) via DayCacheManager (ADR 0025).
  *  Falls back to legacy monthly lectionary JSON if running against old static assets. */
 async function fetchDay(dateStr) {
-  return await dayCacheManager.getDay(dateStr);
+  const reqTranslation = (!dayCacheManager.unrestricted && !isWithinTemporalWindow(dateStr, todayStr(), 30) && state.translation !== 'kjv')
+    ? 'kjv'
+    : state.translation;
+  return await dayCacheManager.getDay(dateStr, { translation: reqTranslation });
 }
 
 
@@ -1008,8 +1017,8 @@ async function render(dateStr, officeType, translation) {
 
   document.querySelectorAll('.day-note, .day-note-details, .fats-bio, .temporal-notice').forEach(el => el.remove());
 
-  const isOutsideWindow = !isWithinTemporalWindow(dateStr, todayUtcString(), 30);
-  const isShowingKjv = isOutsideWindow || day.isFallback || (day.translation === 'kjv' && translation !== 'kjv');
+  const isOutsideWindow = !dayCacheManager.unrestricted && !isWithinTemporalWindow(dateStr, todayStr(), 30);
+  const isShowingKjv = isOutsideWindow || (day.translation === 'kjv' && translation !== 'kjv');
 
   // ── FATS biographical notice ───────────────────────────────────────────────
   // The day's saints are day context, so the biography sits with the day
@@ -1374,24 +1383,42 @@ function fillPsalms(root) {
   root.querySelectorAll('.psalm-loading').forEach(fillPsalmEl);
 }
 
+function setHeadingTransLabel(headingEl, actualTrans) {
+  if (!headingEl || !headingEl.classList.contains('reading-heading')) return;
+  let transSpan = headingEl.querySelector('.reading-trans');
+  if (!actualTrans) {
+    if (transSpan) transSpan.remove();
+    return;
+  }
+  if (!transSpan) {
+    transSpan = document.createElement('span');
+    transSpan.className = 'reading-trans';
+    headingEl.appendChild(transSpan);
+  }
+  transSpan.textContent = ` (${translationLabel(actualTrans)})`;
+}
+
 async function fillScripture(root, translation, dateStr, day) {
   const els = Array.from(root.querySelectorAll('.scripture-placeholder'));
   if (!els.length) return;
 
   try {
     let dayReadings = day;
-    if (!dayReadings || !dayReadings.readings || (translation && dayReadings.translation !== translation)) {
+    const requestedTrans = (!dayCacheManager.unrestricted && !isWithinTemporalWindow(dateStr, todayStr(), 30) && translation !== 'kjv')
+      ? 'kjv'
+      : translation;
+    if (!dayReadings || !dayReadings.readings || (requestedTrans && dayReadings.translation !== requestedTrans)) {
       try {
-        dayReadings = await dayCacheManager.getDay(dateStr, { translation });
+        dayReadings = await dayCacheManager.getDay(dateStr, { translation: requestedTrans });
       } catch (fetchErr) {
-        if (translation !== 'kjv') {
+        if (requestedTrans !== 'kjv') {
           dayReadings = await dayCacheManager.getDay(dateStr, { translation: 'kjv' }).catch(() => null);
         }
         if (!dayReadings) throw fetchErr;
       }
     }
 
-    const isKjvOutside = ((dayReadings?.isFallback || dayReadings?.translation === 'kjv') && translation !== 'kjv');
+    const isKjvOutside = (dayReadings?.translation === 'kjv' && translation !== 'kjv');
     let renderedNrsvueCount = 0;
     let renderedKjvCount = 0;
 
@@ -1411,20 +1438,15 @@ async function fillScripture(root, translation, dateStr, day) {
         el.innerHTML = readingHtml;
         const isKjvReading = Boolean(reading.isFallback || reading.translation === 'kjv' || isKjvOutside || translation === 'kjv');
         const actualTrans = isKjvReading ? 'kjv' : 'nrsvue';
+        el.dataset.actualTrans = actualTrans;
         if (isKjvReading) renderedKjvCount++;
         else renderedNrsvueCount++;
 
         const headingOwner = el.closest('.alt-block') || el;
         const headingEl = headingOwner.previousElementSibling;
         const isHiddenBranch = Boolean(el.closest('.alt-panel-hidden'));
-        if (headingEl && headingEl.classList.contains('reading-heading') && !isHiddenBranch) {
-          let transSpan = headingEl.querySelector('.reading-trans');
-          if (!transSpan) {
-            transSpan = document.createElement('span');
-            transSpan.className = 'reading-trans';
-            headingEl.appendChild(transSpan);
-          }
-          transSpan.textContent = ` (${translationLabel(actualTrans)})`;
+        if (!isHiddenBranch) {
+          setHeadingTransLabel(headingEl, actualTrans);
         }
 
         if ((reading.isFallback || reading.translation === 'kjv' || isKjvOutside) && translation !== 'kjv') {
@@ -1434,6 +1456,7 @@ async function fillScripture(root, translation, dateStr, day) {
           el.innerHTML += `<p class="scripture-fallback-note">${noteText}</p>`;
         }
       } else {
+        delete el.dataset.actualTrans;
         el.innerHTML = `<p class="error-msg">Text unavailable: ${esc(rawCitation)}</p>`;
       }
     }
@@ -1446,6 +1469,9 @@ async function fillScripture(root, translation, dateStr, day) {
     }
   } catch (e) {
     for (const el of els) {
+      delete el.dataset.actualTrans;
+      const headingOwner = el.closest('.alt-block') || el;
+      setHeadingTransLabel(headingOwner.previousElementSibling, null);
       showLoadError(el, e, () => {
         el.innerHTML = '<p class="loading">Loading…</p>';
         fillScripture(root, translation, dateStr, day);
@@ -1461,11 +1487,14 @@ function switchTranslation(newTranslation) {
   storageSet('pwc-translation', newTranslation);
   // Reset scripture placeholders to loading, then re-fill only those.
   const root = document.getElementById('office-content');
+  root.querySelectorAll('.reading-trans').forEach(span => span.remove());
   root.querySelectorAll('.scripture-placeholder').forEach(el => {
+    delete /** @type {HTMLElement} */ (el).dataset.actualTrans;
     el.innerHTML = '<p class="loading">Loading…</p>';
   });
+  const isOutside = !dayCacheManager.unrestricted && !isWithinTemporalWindow(state.date, todayStr(), 30);
   const attr = document.getElementById('scripture-attr');
-  if (attr) attr.textContent = scriptureAttributionText(newTranslation, false);
+  if (attr) attr.textContent = scriptureAttributionText(newTranslation, isOutside && newTranslation !== 'kjv');
   fillScripture(root, newTranslation, state.date, state.day);
 }
 
@@ -1512,6 +1541,12 @@ function activateTab(tab, idx) {
     if (!seen.has(b)) {
       seen.add(b);
       b.querySelectorAll(':scope > .alt-panel').forEach((p, i) => p.classList.toggle('alt-panel-hidden', i !== idx));
+      const activePh = /** @type {HTMLElement|null} */ (
+        b.querySelector(':scope > .alt-panel:not(.alt-panel-hidden) .scripture-placeholder[data-actual-trans]')
+      );
+      if (activePh && b.previousElementSibling?.classList.contains('reading-heading')) {
+        setHeadingTransLabel(b.previousElementSibling, activePh.dataset.actualTrans);
+      }
     }
   });
 }
@@ -1759,8 +1794,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   initEvalBanner();
-  dayCacheManager.purge().catch(() => {});
-  dayCacheManager.prefetchRollingWindow().catch(() => {});
+  dayCacheManager.purge(todayStr(), 30).catch(() => {});
+  dayCacheManager.prefetchRollingWindow(todayStr(), 14, state.translation).catch(() => {});
   // Warm up static fetches.
   fetchOnce('offices',  `${DATA}/offices.json`);
   fetchOnce('collects', `${DATA}/collects.json`);

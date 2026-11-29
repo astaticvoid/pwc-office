@@ -617,6 +617,10 @@ test.describe('Translation switch', () => {
     await expect(page.locator('#nav-translation option[value="nrsvue"]')).toHaveText('NRSVue');
     await expect(page.locator('.settings-about')).toContainText('Diocese of New Westminster');
     await expect(page.locator('.settings-about a[href="privacy.html"]')).toBeVisible();
+
+    await page.locator('#nav-translation').selectOption('kjv');
+    await expect(page.locator('.reading-heading').first()).toContainText('(KJV)', { timeout: CONTENT_TIMEOUT });
+    await expect(page.locator('#scripture-attr')).toContainText('King James Version (KJV, Public Domain)');
   });
 });
 
