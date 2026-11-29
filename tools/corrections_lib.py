@@ -153,6 +153,13 @@ def check_office_text_across(correction: dict, fields: list) -> str | None:
         return "matches no office"
 
     old = correction.get("old")
+    if old is None:
+        if correction.get("office") == ALL_OFFICES or len(fields) > 1:
+            return "field creation addresses one office only"
+        if fields[0] is not None:
+            return "field already exists"
+        return None if isinstance(correction.get("new"), (list, dict, str)) else "missing 'new' value"
+
     if not isinstance(old, str):
         # Keyed on the wildcard, not on how many offices it happens to resolve
         # to today: a wildcard whole-field entry that matches one form now would

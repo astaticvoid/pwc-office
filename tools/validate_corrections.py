@@ -146,6 +146,12 @@ def validate_office_text(corrections: list, data: dict) -> list[str]:
             continue
         fields = []
         for key, office in targets:
+            if c.get("old") is None:
+                if c["field"] in office:
+                    errors.append(f"{cid}: field '{c['field']}' already exists in {key}")
+                    break
+                fields.append(None)
+                continue
             field = office.get(c["field"])
             if field is None:
                 # Only reachable for a named office; the wildcard skips offices

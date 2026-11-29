@@ -195,7 +195,15 @@ def main():
     data = json.loads(_stage_input(BUILD / "offices.2-normalized.json").read_text())
     applied = 0
     for c in corrections.get("office_text", []):
-        targets = [(k, o) for k, o in resolve_offices(data, c) if c["field"] in o]
+        adding = c.get("old") is None
+        if adding:
+            targets = resolve_offices(data, c)
+            fields = [o[c["field"]] if c["field"] in o and o[c["field"]] is not None
+                      else (object() if c["field"] in o else None)
+                      for _, o in targets]
+        else:
+            targets = [(k, o) for k, o in resolve_offices(data, c) if c["field"] in o]
+            fields = [o[c["field"]] for _, o in targets]
         if not targets:
             _misses.append(f"{c['id']}: {c['office']}.{c['field']} not found")
             continue
@@ -204,7 +212,7 @@ def main():
         # substring correction applying to fewer (or more) segments than its
         # author counted. Checked across the whole set before any of it is
         # written, so a wildcard cannot half-apply.
-        problem = check_office_text_across(c, [o[c["field"]] for _, o in targets])
+        problem = check_office_text_across(c, fields)
         if problem:
             _misses.append(f"{c['id']}: {c['office']}.{c['field']} — {problem}")
             continue
@@ -224,7 +232,8 @@ def main():
             print(f"  {c['id']}: {where} ({n}×{spread})")
         else:
             targets[0][1][c["field"]] = c["new"]
-            print(f"  {c['id']}: {c['office']}.{c['field']}")
+            prefix = "+" if adding else ""
+            print(f"  {c['id']}: {prefix}{c['office']}.{c['field']}")
         applied += 1
     # This is the artifact the app, the manifest and the integrity check read,
     # so it must exist and must be derived from the normalized input even when

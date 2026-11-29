@@ -709,6 +709,524 @@
       "new": "\n\nThe Prayers continue with the Litany and a concluding collect.",
       "count": 14,
       "reason": "All 14 Ordinary Time forms (7 weekdays x MP/EP): the printed page sets 'The Prayers continue with the Litany and a concluding collect.' as its own paragraph, visually separated from the preceding bulleted intercessions rubric by a blank line (confirmed on pp. 137 and 147 of the PDF, Sunday and Monday MP). Extraction joins the two with a single newline, which white-space:pre-wrap renders with no gap at all, since nothing distinguishes this break from an ordinary kept line break (e.g. between bullets). The PDF is correct; this is an artifact of the extractor not carrying paragraph-sized leading through for this rubric (#154)."
+    },
+    {
+      "id": "adr0029-gloria-patri-order",
+      "source": "upstream-review",
+      "adr": "0029",
+      "office": "_shared",
+      "field": "doxology",
+      "old": {
+        "type": "alternatives",
+        "groups": [
+          {
+            "label": "I",
+            "segments": [
+              {
+                "type": "leader",
+                "text": "Glory to God, Source of all being, eternal Word, and Holy Spirit:"
+              },
+              {
+                "type": "response",
+                "text": "as it was in the beginning, is now, and will be for ever. Amen."
+              }
+            ]
+          },
+          {
+            "label": "II",
+            "segments": [
+              {
+                "type": "leader",
+                "text": "Glory to the holy and undivided Trinity, one God:"
+              },
+              {
+                "type": "response",
+                "text": "as it was in the beginning, is now, and will be for ever. Amen."
+              }
+            ]
+          },
+          {
+            "label": "III",
+            "segments": [
+              {
+                "type": "leader",
+                "text": "Glory to the Father, and to the Son, and to the Holy Spirit:"
+              },
+              {
+                "type": "response",
+                "text": "as it was in the beginning, is now, and will be for ever. Amen."
+              }
+            ]
+          }
+        ]
+      },
+      "new": {
+        "type": "alternatives",
+        "groups": [
+          {
+            "label": "I",
+            "segments": [
+              {
+                "type": "leader",
+                "text": "Glory to the Father, and to the Son, and to the Holy Spirit:"
+              },
+              {
+                "type": "response",
+                "text": "as it was in the beginning, is now, and will be for ever. Amen."
+              }
+            ]
+          },
+          {
+            "label": "II",
+            "segments": [
+              {
+                "type": "leader",
+                "text": "Glory to God, Source of all being, eternal Word, and Holy Spirit:"
+              },
+              {
+                "type": "response",
+                "text": "as it was in the beginning, is now, and will be for ever. Amen."
+              }
+            ]
+          },
+          {
+            "label": "III",
+            "segments": [
+              {
+                "type": "leader",
+                "text": "Glory to the holy and undivided Trinity, one God:"
+              },
+              {
+                "type": "response",
+                "text": "as it was in the beginning, is now, and will be for ever. Amen."
+              }
+            ]
+          }
+        ]
+      },
+      "reason": "Author editorial ruling: order Trinitarian doxologies I Father, II Source of all being, III holy and undivided Trinity consistently across the entire book (ADR 0029)."
+    },
+    {
+      "id": "adr0029-advent-ep-sc-trim",
+      "source": "upstream-review",
+      "adr": "0029",
+      "office": "advent-ep",
+      "field": "seasonal_collects",
+      "old": "Additional intercessions, petitions, and thanksgivings may be offered silently or aloud. Among these concerns it is appropriate to remember\n• the Church, that we may be ready for the coming of Christ\n• the leaders of the Church\n• the nations, that they may seek peace and reconciliation\n• those who are working for justice in the world\n• the broken, that they may find God’s healing.\nAfter a period of silence either the Collect of the Day or one of the following collects may be said or sung.",
+      "new": "After a period of silence either the Collect of the Day or one of the following collects may be said or sung.",
+      "reason": "Move seasonal intercessions biddings before the Litany to match Ordinary Time Prayers of the Community flow (ADR 0029)."
+    },
+    {
+      "id": "adr0029-advent-ep-intercessions",
+      "source": "upstream-review",
+      "adr": "0029",
+      "office": "advent-ep",
+      "field": "intercessions",
+      "old": null,
+      "new": [
+        {
+          "type": "rubric",
+          "text": "The community may offer its intercessions, petitions, and thanksgivings silently or aloud. Among these concerns it is appropriate to remember\n• the Church, that we may be ready for the coming of Christ\n• the leaders of the Church\n• the nations, that they may seek peace and reconciliation\n• those who are working for justice in the world\n• the broken, that they may find God’s healing.\n\nThe Prayers continue with the Litany and a concluding collect."
+        }
+      ],
+      "reason": "Place seasonal intercessions biddings before the Litany per Ordinary Time pattern (ADR 0029)."
+    },
+    {
+      "id": "adr0029-advent-mp-sc-trim",
+      "source": "upstream-review",
+      "adr": "0029",
+      "office": "advent-mp",
+      "field": "seasonal_collects",
+      "old": "Additional intercessions, petitions, and thanksgivings may be offered silently or aloud. Among these concerns it is appropriate to remember:\n• the Church, that we may be ready for the coming of Christ\n• the leaders of the Church\n• the nations, that they may seek peace and reconciliation\n• those who are working for justice in the world\n• the broken, that they may find God’s healing.\nAfter a period of silence either the Collect of the Day or one of the following collects may be said or sung.",
+      "new": "After a period of silence either the Collect of the Day or one of the following collects may be said or sung.",
+      "reason": "Move seasonal intercessions biddings before the Litany to match Ordinary Time Prayers of the Community flow (ADR 0029)."
+    },
+    {
+      "id": "adr0029-advent-mp-intercessions",
+      "source": "upstream-review",
+      "adr": "0029",
+      "office": "advent-mp",
+      "field": "intercessions",
+      "old": null,
+      "new": [
+        {
+          "type": "rubric",
+          "text": "The community may offer its intercessions, petitions, and thanksgivings silently or aloud. Among these concerns it is appropriate to remember\n• the Church, that we may be ready for the coming of Christ\n• the leaders of the Church\n• the nations, that they may seek peace and reconciliation\n• those who are working for justice in the world\n• the broken, that they may find God’s healing.\n\nThe Prayers continue with the Litany and a concluding collect."
+        }
+      ],
+      "reason": "Place seasonal intercessions biddings before the Litany per Ordinary Time pattern (ADR 0029)."
+    },
+    {
+      "id": "adr0029-allsaints-ep-sc-trim",
+      "source": "upstream-review",
+      "adr": "0029",
+      "office": "allsaints-ep",
+      "field": "seasonal_collects",
+      "old": "Additional intercessions, petitions, and thanksgivings may be offered silently or aloud. Among these concerns it is appropriate to remember\n• the saints on earth, that they may live as citizens of heaven\n• all people, that they may hear and believe the word of God\n• all who fear the winter months\n• all sovereigns and political leaders, that they may imitate the righteous rule of Christ\n• all who grieve or wait with the dying.\nAfter a period of silence either the Collect of the Day or one of the following collects may be said or sung.",
+      "new": "After a period of silence either the Collect of the Day or one of the following collects may be said or sung.",
+      "reason": "Move seasonal intercessions biddings before the Litany to match Ordinary Time Prayers of the Community flow (ADR 0029)."
+    },
+    {
+      "id": "adr0029-allsaints-ep-intercessions",
+      "source": "upstream-review",
+      "adr": "0029",
+      "office": "allsaints-ep",
+      "field": "intercessions",
+      "old": null,
+      "new": [
+        {
+          "type": "rubric",
+          "text": "The community may offer its intercessions, petitions, and thanksgivings silently or aloud. Among these concerns it is appropriate to remember\n• the saints on earth, that they may live as citizens of heaven\n• all people, that they may hear and believe the word of God\n• all who fear the winter months\n• all sovereigns and political leaders, that they may imitate the righteous rule of Christ\n• all who grieve or wait with the dying.\n\nThe Prayers continue with the Litany and a concluding collect."
+        }
+      ],
+      "reason": "Place seasonal intercessions biddings before the Litany per Ordinary Time pattern (ADR 0029)."
+    },
+    {
+      "id": "adr0029-allsaints-mp-sc-trim",
+      "source": "upstream-review",
+      "adr": "0029",
+      "office": "allsaints-mp",
+      "field": "seasonal_collects",
+      "old": "Additional intercessions, petitions, and thanksgivings may be offered silently or aloud. Among these concerns it is appropriate to remember\n• the saints on earth, that they may live as citizens of heaven\n• all people, that they may hear and believe the word of God\n• all who fear the winter months\n• all sovereigns and political leaders, that they may imitate the righteous rule of Christ\n• all who grieve or wait with the dying.\nAfter a period of silence either the Collect of the Day or one of the following collects may be said or sung.",
+      "new": "After a period of silence either the Collect of the Day or one of the following collects may be said or sung.",
+      "reason": "Move seasonal intercessions biddings before the Litany to match Ordinary Time Prayers of the Community flow (ADR 0029)."
+    },
+    {
+      "id": "adr0029-allsaints-mp-intercessions",
+      "source": "upstream-review",
+      "adr": "0029",
+      "office": "allsaints-mp",
+      "field": "intercessions",
+      "old": null,
+      "new": [
+        {
+          "type": "rubric",
+          "text": "The community may offer its intercessions, petitions, and thanksgivings silently or aloud. Among these concerns it is appropriate to remember\n• the saints on earth, that they may live as citizens of heaven\n• all people, that they may hear and believe the word of God\n• all who fear the winter months\n• all sovereigns and political leaders, that they may imitate the righteous rule of Christ\n• all who grieve or wait with the dying.\n\nThe Prayers continue with the Litany and a concluding collect."
+        }
+      ],
+      "reason": "Place seasonal intercessions biddings before the Litany per Ordinary Time pattern (ADR 0029)."
+    },
+    {
+      "id": "adr0029-christmas-ep-sc-trim",
+      "source": "upstream-review",
+      "adr": "0029",
+      "office": "christmas-ep",
+      "field": "seasonal_collects",
+      "old": "Additional intercessions, petitions, and thanksgivings may be offered silently or aloud. Among these concerns it is appropriate to remember\n• the Church, especially in places of conflict\n• the Holy Land, for peace with justice and reconciliation\n• refugees and asylum seekers\n• homeless people\n• families with young children.\nAfter a period of silence either the Collect of the Day or one of the following collects may be said or sung.",
+      "new": "After a period of silence either the Collect of the Day or one of the following collects may be said or sung.",
+      "reason": "Move seasonal intercessions biddings before the Litany to match Ordinary Time Prayers of the Community flow (ADR 0029)."
+    },
+    {
+      "id": "adr0029-christmas-ep-intercessions",
+      "source": "upstream-review",
+      "adr": "0029",
+      "office": "christmas-ep",
+      "field": "intercessions",
+      "old": null,
+      "new": [
+        {
+          "type": "rubric",
+          "text": "The community may offer its intercessions, petitions, and thanksgivings silently or aloud. Among these concerns it is appropriate to remember\n• the Church, especially in places of conflict\n• the Holy Land, for peace with justice and reconciliation\n• refugees and asylum seekers\n• homeless people\n• families with young children.\n\nThe Prayers continue with the Litany and a concluding collect."
+        }
+      ],
+      "reason": "Place seasonal intercessions biddings before the Litany per Ordinary Time pattern (ADR 0029)."
+    },
+    {
+      "id": "adr0029-christmas-mp-sc-trim",
+      "source": "upstream-review",
+      "adr": "0029",
+      "office": "christmas-mp",
+      "field": "seasonal_collects",
+      "old": "Additional intercessions, petitions, and thanksgivings may be offered silently or aloud. Among these concerns it is appropriate to remember\n• the Church, especially in places of conflict\n• the Holy Land, for peace with justice and reconciliation\n• refugees and asylum seekers\n• homeless people\n• families with young children.\nAfter a period of silence either the Collect of the Day or one of the following collects may be said or sung.",
+      "new": "After a period of silence either the Collect of the Day or one of the following collects may be said or sung.",
+      "reason": "Move seasonal intercessions biddings before the Litany to match Ordinary Time Prayers of the Community flow (ADR 0029)."
+    },
+    {
+      "id": "adr0029-christmas-mp-intercessions",
+      "source": "upstream-review",
+      "adr": "0029",
+      "office": "christmas-mp",
+      "field": "intercessions",
+      "old": null,
+      "new": [
+        {
+          "type": "rubric",
+          "text": "The community may offer its intercessions, petitions, and thanksgivings silently or aloud. Among these concerns it is appropriate to remember\n• the Church, especially in places of conflict\n• the Holy Land, for peace with justice and reconciliation\n• refugees and asylum seekers\n• homeless people\n• families with young children.\n\nThe Prayers continue with the Litany and a concluding collect."
+        }
+      ],
+      "reason": "Place seasonal intercessions biddings before the Litany per Ordinary Time pattern (ADR 0029)."
+    },
+    {
+      "id": "adr0029-easter-ep-sc-trim",
+      "source": "upstream-review",
+      "adr": "0029",
+      "office": "easter-ep",
+      "field": "seasonal_collects",
+      "old": "Additional intercessions, petitions, and thanksgivings may be offered silently or aloud. Among these concerns it is appropriate to remember\n• the people of God, that they might proclaim the risen Lord\n• God’s creation, that the peoples of the earth may meet their responsibility to care\n• those in despair and darkness, that they may find the hope and light of Christ\n• those in fear of death, that they may find faith through the resurrection\n• prisoners and captives.\nAfter a period of silence either the Collect of the Day or one of the following collects may be said or sung.",
+      "new": "After a period of silence either the Collect of the Day or one of the following collects may be said or sung.",
+      "reason": "Move seasonal intercessions biddings before the Litany to match Ordinary Time Prayers of the Community flow (ADR 0029)."
+    },
+    {
+      "id": "adr0029-easter-ep-intercessions",
+      "source": "upstream-review",
+      "adr": "0029",
+      "office": "easter-ep",
+      "field": "intercessions",
+      "old": null,
+      "new": [
+        {
+          "type": "rubric",
+          "text": "The community may offer its intercessions, petitions, and thanksgivings silently or aloud. Among these concerns it is appropriate to remember\n• the people of God, that they might proclaim the risen Lord\n• God’s creation, that the peoples of the earth may meet their responsibility to care\n• those in despair and darkness, that they may find the hope and light of Christ\n• those in fear of death, that they may find faith through the resurrection\n• prisoners and captives.\n\nThe Prayers continue with the Litany and a concluding collect."
+        }
+      ],
+      "reason": "Place seasonal intercessions biddings before the Litany per Ordinary Time pattern (ADR 0029)."
+    },
+    {
+      "id": "adr0029-easter-mp-sc-trim",
+      "source": "upstream-review",
+      "adr": "0029",
+      "office": "easter-mp",
+      "field": "seasonal_collects",
+      "old": "Additional intercessions, petitions, and thanksgivings may be offered silently or aloud. Among these concerns it is appropriate to remember\n• the people of God, that they might proclaim the risen Lord\n• God’s creation, that the peoples of the earth may meet their responsibility to care\n• those in despair and darkness, that they may find the hope and light of Christ\n• those in fear of death, that they may find faith through the resurrection\n• prisoners and captives.\nAfter a period of silence either the Collect of the Day or one of the following collects may be said or sung.",
+      "new": "After a period of silence either the Collect of the Day or one of the following collects may be said or sung.",
+      "reason": "Move seasonal intercessions biddings before the Litany to match Ordinary Time Prayers of the Community flow (ADR 0029)."
+    },
+    {
+      "id": "adr0029-easter-mp-intercessions",
+      "source": "upstream-review",
+      "adr": "0029",
+      "office": "easter-mp",
+      "field": "intercessions",
+      "old": null,
+      "new": [
+        {
+          "type": "rubric",
+          "text": "The community may offer its intercessions, petitions, and thanksgivings silently or aloud. Among these concerns it is appropriate to remember\n• the people of God, that they might proclaim the risen Lord\n• God’s creation, that the peoples of the earth may meet their responsibility to care\n• those in despair and darkness, that they may find the hope and light of Christ\n• those in fear of death, that they may find faith through the resurrection\n• prisoners and captives.\n\nThe Prayers continue with the Litany and a concluding collect."
+        }
+      ],
+      "reason": "Place seasonal intercessions biddings before the Litany per Ordinary Time pattern (ADR 0029)."
+    },
+    {
+      "id": "adr0029-epiphany-ep-sc-trim",
+      "source": "upstream-review",
+      "adr": "0029",
+      "office": "epiphany-ep",
+      "field": "seasonal_collects",
+      "old": "Additional intercessions, petitions, and thanksgivings may be offered silently or aloud. Among these concerns it is appropriate to remember\n• the unity of the Church\n• the peace of the world\n• the healing of the sick\n• the revelation of Christ to those from whom his glory is hidden\n• all who travel.\nAfter a period of silence either the Collect of the Day or one of the following collects may be said or sung.",
+      "new": "After a period of silence either the Collect of the Day or one of the following collects may be said or sung.",
+      "reason": "Move seasonal intercessions biddings before the Litany to match Ordinary Time Prayers of the Community flow (ADR 0029)."
+    },
+    {
+      "id": "adr0029-epiphany-ep-intercessions",
+      "source": "upstream-review",
+      "adr": "0029",
+      "office": "epiphany-ep",
+      "field": "intercessions",
+      "old": null,
+      "new": [
+        {
+          "type": "rubric",
+          "text": "The community may offer its intercessions, petitions, and thanksgivings silently or aloud. Among these concerns it is appropriate to remember\n• the unity of the Church\n• the peace of the world\n• the healing of the sick\n• the revelation of Christ to those from whom his glory is hidden\n• all who travel.\n\nThe Prayers continue with the Litany and a concluding collect."
+        }
+      ],
+      "reason": "Place seasonal intercessions biddings before the Litany per Ordinary Time pattern (ADR 0029)."
+    },
+    {
+      "id": "adr0029-epiphany-mp-sc-trim",
+      "source": "upstream-review",
+      "adr": "0029",
+      "office": "epiphany-mp",
+      "field": "seasonal_collects",
+      "old": "Additional intercessions, petitions, and thanksgivings may be offered silently or aloud. Among these concerns it is appropriate to remember\n• the unity of the Church\n• the peace of the world\n• the healing of the sick\n• the revelation of Christ to those from whom his glory is hidden\n• all who travel.\nAfter a period of silence either the Collect of the Day or one of the following collects may be said or sung.",
+      "new": "After a period of silence either the Collect of the Day or one of the following collects may be said or sung.",
+      "reason": "Move seasonal intercessions biddings before the Litany to match Ordinary Time Prayers of the Community flow (ADR 0029)."
+    },
+    {
+      "id": "adr0029-epiphany-mp-intercessions",
+      "source": "upstream-review",
+      "adr": "0029",
+      "office": "epiphany-mp",
+      "field": "intercessions",
+      "old": null,
+      "new": [
+        {
+          "type": "rubric",
+          "text": "The community may offer its intercessions, petitions, and thanksgivings silently or aloud. Among these concerns it is appropriate to remember\n• the unity of the Church\n• the peace of the world\n• the healing of the sick\n• the revelation of Christ to those from whom his glory is hidden\n• all who travel.\n\nThe Prayers continue with the Litany and a concluding collect."
+        }
+      ],
+      "reason": "Place seasonal intercessions biddings before the Litany per Ordinary Time pattern (ADR 0029)."
+    },
+    {
+      "id": "adr0029-lent-ep-sc-trim",
+      "source": "upstream-review",
+      "adr": "0029",
+      "office": "lent-ep",
+      "field": "seasonal_collects",
+      "old": "Additional intercessions, petitions, and thanksgivings may be offered silently or aloud. Among these concerns it is appropriate to remember\n• those preparing for baptism and confirmation\n• those serving through leadership in Church and state\n• those looking for forgiveness\n• those misled by the false gods of this present age\n• all who are hungry.\nAfter a period of silence either the Collect of the Day or one of the following collects may be said or sung.",
+      "new": "After a period of silence either the Collect of the Day or one of the following collects may be said or sung.",
+      "reason": "Move seasonal intercessions biddings before the Litany to match Ordinary Time Prayers of the Community flow (ADR 0029)."
+    },
+    {
+      "id": "adr0029-lent-ep-intercessions",
+      "source": "upstream-review",
+      "adr": "0029",
+      "office": "lent-ep",
+      "field": "intercessions",
+      "old": null,
+      "new": [
+        {
+          "type": "rubric",
+          "text": "The community may offer its intercessions, petitions, and thanksgivings silently or aloud. Among these concerns it is appropriate to remember\n• those preparing for baptism and confirmation\n• those serving through leadership in Church and state\n• those looking for forgiveness\n• those misled by the false gods of this present age\n• all who are hungry.\n\nThe Prayers continue with the Litany and a concluding collect."
+        }
+      ],
+      "reason": "Place seasonal intercessions biddings before the Litany per Ordinary Time pattern (ADR 0029)."
+    },
+    {
+      "id": "adr0029-lent-mp-sc-trim",
+      "source": "upstream-review",
+      "adr": "0029",
+      "office": "lent-mp",
+      "field": "seasonal_collects",
+      "old": "Additional intercessions, petitions, and thanksgivings may be offered silently or aloud. Among these concerns it is appropriate to remember\n• those preparing for baptism and confirmation\n• those serving through leadership in Church and state\n• those looking for forgiveness\n• those misled by the false gods of this present age\n• all who are hungry.\nAfter a period of silence either the Collect of the Day or one of the following collects may be said or sung.",
+      "new": "After a period of silence either the Collect of the Day or one of the following collects may be said or sung.",
+      "reason": "Move seasonal intercessions biddings before the Litany to match Ordinary Time Prayers of the Community flow (ADR 0029)."
+    },
+    {
+      "id": "adr0029-lent-mp-intercessions",
+      "source": "upstream-review",
+      "adr": "0029",
+      "office": "lent-mp",
+      "field": "intercessions",
+      "old": null,
+      "new": [
+        {
+          "type": "rubric",
+          "text": "The community may offer its intercessions, petitions, and thanksgivings silently or aloud. Among these concerns it is appropriate to remember\n• those preparing for baptism and confirmation\n• those serving through leadership in Church and state\n• those looking for forgiveness\n• those misled by the false gods of this present age\n• all who are hungry.\n\nThe Prayers continue with the Litany and a concluding collect."
+        }
+      ],
+      "reason": "Place seasonal intercessions biddings before the Litany per Ordinary Time pattern (ADR 0029)."
+    },
+    {
+      "id": "adr0029-passiontide-ep-sc-trim",
+      "source": "upstream-review",
+      "adr": "0029",
+      "office": "passiontide-ep",
+      "field": "seasonal_collects",
+      "old": "Additional intercessions, petitions, and thanksgivings may be offered silently or aloud. Among these concerns it is appropriate to remember\n• the persecuted Church\n• the oppressed peoples of the world\n• all who are lonely\n• all who are near to death\n• all who are facing loss.\nAfter a period of silence either the Collect of the Day or one of the following collects may be said or sung.",
+      "new": "After a period of silence either the Collect of the Day or one of the following collects may be said or sung.",
+      "reason": "Move seasonal intercessions biddings before the Litany to match Ordinary Time Prayers of the Community flow (ADR 0029)."
+    },
+    {
+      "id": "adr0029-passiontide-ep-intercessions",
+      "source": "upstream-review",
+      "adr": "0029",
+      "office": "passiontide-ep",
+      "field": "intercessions",
+      "old": null,
+      "new": [
+        {
+          "type": "rubric",
+          "text": "The community may offer its intercessions, petitions, and thanksgivings silently or aloud. Among these concerns it is appropriate to remember\n• the persecuted Church\n• the oppressed peoples of the world\n• all who are lonely\n• all who are near to death\n• all who are facing loss.\n\nThe Prayers continue with the Litany and a concluding collect."
+        }
+      ],
+      "reason": "Place seasonal intercessions biddings before the Litany per Ordinary Time pattern (ADR 0029)."
+    },
+    {
+      "id": "adr0029-passiontide-mp-sc-trim",
+      "source": "upstream-review",
+      "adr": "0029",
+      "office": "passiontide-mp",
+      "field": "seasonal_collects",
+      "old": "Additional intercessions, petitions, and thanksgivings may be offered silently or aloud. Among these concerns it is appropriate to remember\n• the persecuted Church\n• the oppressed peoples of the world\n• all who are lonely\n• all who are near to death\n• all who are facing loss.\nAfter a period of silence either the Collect of the Day or one of the following collects may be said or sung.",
+      "new": "After a period of silence either the Collect of the Day or one of the following collects may be said or sung.",
+      "reason": "Move seasonal intercessions biddings before the Litany to match Ordinary Time Prayers of the Community flow (ADR 0029)."
+    },
+    {
+      "id": "adr0029-passiontide-mp-intercessions",
+      "source": "upstream-review",
+      "adr": "0029",
+      "office": "passiontide-mp",
+      "field": "intercessions",
+      "old": null,
+      "new": [
+        {
+          "type": "rubric",
+          "text": "The community may offer its intercessions, petitions, and thanksgivings silently or aloud. Among these concerns it is appropriate to remember\n• the persecuted Church\n• the oppressed peoples of the world\n• all who are lonely\n• all who are near to death\n• all who are facing loss.\n\nThe Prayers continue with the Litany and a concluding collect."
+        }
+      ],
+      "reason": "Place seasonal intercessions biddings before the Litany per Ordinary Time pattern (ADR 0029)."
+    },
+    {
+      "id": "adr0029-pentecost-ep-sc-trim",
+      "source": "upstream-review",
+      "adr": "0029",
+      "office": "pentecost-ep",
+      "field": "seasonal_collects",
+      "old": "Additional intercessions, petitions, and thanksgivings may be offered silently or aloud. Among these concerns it is appropriate to remember\n• God’s royal priesthood, for empowerment by the Spirit\n• those who wait on God, that they may find renewal\n• all people, that they may acknowledge the reign of the ascended Christ\n• the earth, for productivity and for fruitful harvests\n• all who are struggling with broken relationships.\nAfter a period of silence either the Collect of the Day or one of the following collects may be said or sung.",
+      "new": "After a period of silence either the Collect of the Day or one of the following collects may be said or sung.",
+      "reason": "Move seasonal intercessions biddings before the Litany to match Ordinary Time Prayers of the Community flow (ADR 0029)."
+    },
+    {
+      "id": "adr0029-pentecost-ep-intercessions",
+      "source": "upstream-review",
+      "adr": "0029",
+      "office": "pentecost-ep",
+      "field": "intercessions",
+      "old": null,
+      "new": [
+        {
+          "type": "rubric",
+          "text": "The community may offer its intercessions, petitions, and thanksgivings silently or aloud. Among these concerns it is appropriate to remember\n• God’s royal priesthood, for empowerment by the Spirit\n• those who wait on God, that they may find renewal\n• all people, that they may acknowledge the reign of the ascended Christ\n• the earth, for productivity and for fruitful harvests\n• all who are struggling with broken relationships.\n\nThe Prayers continue with the Litany and a concluding collect."
+        }
+      ],
+      "reason": "Place seasonal intercessions biddings before the Litany per Ordinary Time pattern (ADR 0029)."
+    },
+    {
+      "id": "adr0029-pentecost-mp-sc-trim",
+      "source": "upstream-review",
+      "adr": "0029",
+      "office": "pentecost-mp",
+      "field": "seasonal_collects",
+      "old": "Additional intercessions, petitions, and thanksgivings may be offered silently or aloud. Among these concerns it is appropriate to remember\n• God’s royal priesthood, for empowerment by the Spirit\n• those who wait on God, that they may find renewal\n• all people, that they may acknowledge the reign of the ascended Christ\n• the earth, for productivity and for fruitful harvests\n• all who are struggling with broken relationships.\nAfter a period of silence either the Collect of the Day or one of the following collects may be said or sung.",
+      "new": "After a period of silence either the Collect of the Day or one of the following collects may be said or sung.",
+      "reason": "Move seasonal intercessions biddings before the Litany to match Ordinary Time Prayers of the Community flow (ADR 0029)."
+    },
+    {
+      "id": "adr0029-pentecost-mp-intercessions",
+      "source": "upstream-review",
+      "adr": "0029",
+      "office": "pentecost-mp",
+      "field": "intercessions",
+      "old": null,
+      "new": [
+        {
+          "type": "rubric",
+          "text": "The community may offer its intercessions, petitions, and thanksgivings silently or aloud. Among these concerns it is appropriate to remember\n• God’s royal priesthood, for empowerment by the Spirit\n• those who wait on God, that they may find renewal\n• all people, that they may acknowledge the reign of the ascended Christ\n• the earth, for productivity and for fruitful harvests\n• all who are struggling with broken relationships.\n\nThe Prayers continue with the Litany and a concluding collect."
+        }
+      ],
+      "reason": "Place seasonal intercessions biddings before the Litany per Ordinary Time pattern (ADR 0029)."
+    },
+    {
+      "id": "adr0029-seasonal-mp-affirmation-handoff",
+      "source": "upstream-review",
+      "adr": "0029",
+      "office": "*",
+      "field": "affirmation",
+      "count": 8,
+      "old": "Morning Prayer continues with the Litany.",
+      "new": "Morning Prayer continues with the Prayers.",
+      "reason": "With seasonal intercessions preceding the Litany, the Affirmation closes into the Prayers rather than directly to the Litany (ADR 0029)."
+    },
+    {
+      "id": "adr0029-seasonal-ep-affirmation-handoff",
+      "source": "upstream-review",
+      "adr": "0029",
+      "office": "*",
+      "field": "affirmation",
+      "count": 8,
+      "old": "Evening Prayer continues with the Litany.",
+      "new": "Evening Prayer continues with the Prayers.",
+      "reason": "With seasonal intercessions preceding the Litany, the Affirmation closes into the Prayers rather than directly to the Litany (ADR 0029)."
     }
   ],
   "lectionary_citations": [],
@@ -952,6 +1470,16 @@
       "old": "recognize",
       "new": "recognise",
       "reason": "American spelling; psalter uses British/Canadian orthography."
+    },
+    {
+      "id": "ps66-v19-but",
+      "source": "upstream-review",
+      "adr": "0029",
+      "psalm": 66,
+      "verse": 19,
+      "old": "19 But in truth God has heard me",
+      "new": "19 but in truth God has heard me",
+      "reason": "Opening conjunction follows verse 18's semicolon; author editorial review confirmed lowercase 'but' (ADR 0029)."
     },
     {
       "id": "ps78-v72-double-period",

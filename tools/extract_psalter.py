@@ -32,16 +32,25 @@ from extract_lib import check_manifest, normalise_quotes, write_json
 
 # ── Patterns ──────────────────────────────────────────────────────────────────
 
-RE_PSALM_HEAD = re.compile(r'^Psalm\s+(\d+)\s*(.*)')
-RE_VERSE      = re.compile(r'^\d+\s')
-RE_SECTION    = re.compile(
-    r'^(?:Part\s+[IVX]+\b'           # "Part I", "Part II", …
-    r'|(?:Aleph|Beth|Gimel|Daleth|He\b|Waw|Zayin|Heth|Teth|Yodh'
-    r'|Kaph|Lamedh|Mem|Nun|Samekh|Ayin|Pe|Tsadhe|Qoph|Resh|Sin|Shin|Taw)'
-    r'\s+)',
-    re.IGNORECASE,
+RE_PSALM_HEAD    = re.compile(r'^Psalm\s+(\d+)\s*(.*)')
+RE_VERSE         = re.compile(r'^\d+\s')
+RE_PART          = re.compile(r'^Part\s+[IVX]+\b')
+# Case-sensitive stanza names (including "He") scoped strictly to Psalm 119 so
+# unindented continuation half-lines starting with "he " (Ps 21:7, 45:11, 89:41)
+# are never misread as section headings.
+RE_HEBREW_STANZA = re.compile(
+    r'^(?:Aleph|Beth|Gimel|Daleth|He|Waw|Zayin|Heth|Teth|Yodh'
+    r'|Kaph|Lamedh|Mem|Nun|Samekh|Ayin|Pe|Sadhe|Tsadhe|Qoph|Resh|Sin|Shin|Taw)'
+    r'\s{2,}[A-Z]'
 )
 RE_BOOK = re.compile(r'^BooK\s+[ivxIVX]+', re.IGNORECASE)
+
+
+def is_psalm_section_heading(line: str, psalm_num: int | None) -> bool:
+    """True for 'Part I/II' headings or Psalm 119 Hebrew stanza headings."""
+    return bool(RE_PART.match(line)) or (
+        psalm_num == 119 and bool(RE_HEBREW_STANZA.match(line))
+    )
 
 
 # ── Page-header stripping ─────────────────────────────────────────────────────
@@ -166,7 +175,7 @@ def extract_psalms(lines: list[tuple[float, str]]) -> list[dict]:
         if cur_num is None:
             continue
 
-        if RE_SECTION.match(stripped):
+        if is_psalm_section_heading(stripped, cur_num):
             cur_lines.append(stripped)
             baseline_x0 = x0
             continue

@@ -190,3 +190,39 @@ def test_a_lectionary_psalm_correction_replaces_the_indexed_entry(tree, monkeypa
     mod.main()
     day = json.loads((tree / "data" / "lectionary" / "2026-01.json").read_text())["2026-01-01"]
     assert day["morning"]["psalms"] == [{"citation": "100:1-5", "omit": [{"citation": "100:3-5"}]}]
+
+
+def test_office_text_old_none_creates_missing_field(tree, monkeypatch):
+    """`old: None` adds a missing section on a single named office."""
+    new_val = [{"type": "leader", "text": "Added intercession."}]
+    (tree / "data" / "corrections.json").write_text(json.dumps({
+        **ALL_EMPTY,
+        "office_text": [{
+            "id": "add-intercessions",
+            "office": "advent-mp",
+            "field": "intercessions",
+            "old": None,
+            "new": new_val,
+        }],
+    }))
+    mod = _load(monkeypatch, tree)
+    mod.main()
+    offices = json.loads((tree / "data" / "offices.json").read_text())
+    assert offices["advent-mp"]["intercessions"] == new_val
+
+
+def test_office_text_old_none_rejects_existing_field(tree, monkeypatch):
+    """`old: None` must fail rather than overwrite an already-present field."""
+    (tree / "data" / "corrections.json").write_text(json.dumps({
+        **ALL_EMPTY,
+        "office_text": [{
+            "id": "dup-litany",
+            "office": "advent-mp",
+            "field": "litany",
+            "old": None,
+            "new": [],
+        }],
+    }))
+    mod = _load(monkeypatch, tree)
+    with pytest.raises(SystemExit):
+        mod.main()

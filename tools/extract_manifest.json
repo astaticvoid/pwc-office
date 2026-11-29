@@ -1,5 +1,5 @@
 {
-  "extracted_at": "2026-11-25T05:14:45Z",
+  "extracted_at": "2026-11-29T00:48:10Z",
   "tool_versions": {
     "fitz": [
       "1.28.0",
@@ -11,21 +11,21 @@
     "tools/extract_offices.py": "91e22c906d24ec22f90263a3dcda44560f35d7ab6327deecbdab559d8815479f",
     "tools/extract_office_styles.py": "6c5861a7b84b5d2c42cab1f1a7f69a1fd4f806c2f3f3b439c9621273e095d492",
     "tools/normalize_offices.py": "9411c1db3e21adc364edaceb0ac9e80d623b64e51398e353eb5c1a02eec932ce",
-    "tools/extract_psalter.py": "6d697ded980ebd3d24afc90c1c9ec588be15fb38cb13c9c683e5a91ea98712f5",
+    "tools/extract_psalter.py": "40cbe70258637faa84764c50f586de3546aa9036656c6662cc401e4b25111a68",
     "tools/extract_collects.py": "e8b8364afcf384a7b0d3bcc2e62b5aca64c2fb344f822f4d9f51c3d710e0ccb6",
     "tools/extract_fats.py": "4be8d66eda97592996196a648de3b67ffecaa0de285dd31020266103a593fe2b",
-    "tools/convert_lectionary.py": "fcda1cd04d41823503f6504dc70dda455259b435629e28573f5ce3ddebaeb5e8",
-    "tools/apply_corrections.py": "fea4322b76b639833c39dbf6880ede6228acb049a4320451c84cb70600de51b6",
-    "tools/corrections_lib.py": "40119a95696e6a4a4091bcb1495d61277c9709c88cc754defddf83d127f18cb2",
+    "tools/convert_lectionary.py": "34d578ab67d09c9583fd23aaca09a79508cfbc43f7fc48e9322e43b025ef419a",
+    "tools/apply_corrections.py": "a085ee2d7eff420a06ae335ea880a9e5a79b980d5d11cb5a7aeb9e31a552fc11",
+    "tools/corrections_lib.py": "dcc72c7e18ef66e7cc2cad35ae3e424467235aa6357d7b28aafb864e5681e35d",
     "tools/extract_lib.py": "2d77e3c60dad78a693e88557fd84115815a62128355c04d78bd0c6f42014d72e",
-    "data/corrections.json": "6d8b59480c46c015f5d826fa4a182cd8e4e4a66d28311c0b43ecd19adfb181a8",
+    "data/corrections.json": "5f926a2c21199ba4b0aaa9f3fd5225a944760f30600e589c641de522ca03999e",
     "data/monarch.json": "73dcad46443071b6cadd9d633a54adc15469d6938799ce0aa113debd9d02ccdb",
     "sources/bas_short_2026.csv": "909616851bf8c627428fbaf50ce894d72fc122a3b702843f1bad7c070850b89e",
     "sources/bas_short_2027.csv": "e065ec352132dd4ed481ca1d57f65778474ab7dd8a29c8bfc851c511cf45e01b"
   },
   "files": {
     "data/offices.json": {
-      "sha256": "22b8c380c92b099da65fd2a6659138772520730d4cf04fb4c267fb0cff71b855",
+      "sha256": "8f53f0f54dace7f045bfb9c715002abf19deb00bc5ad4f351fa3b9238cd13bcb",
       "entries": 32
     },
     "data/collects.json": {
@@ -33,12 +33,12 @@
       "entries": 116
     },
     "data/psalter.json": {
-      "sha256": "faf36be0e2322c3c4316908d543004bc66c3cc358c6f6ddcc678e789227b31da",
+      "sha256": "fa0d51f8ed2ff2b7fe7f389f50304da14cb6c91a028801d9a2672069bdb4c9fe",
       "entries": 150
     },
     "data/season_bounds.json": {
-      "sha256": "ebbc7cf9f7f344c1188a1d78add3680784d0619dad1abd4b66bf5d07727d1548",
-      "entries": 17
+      "sha256": "a9ed4de06fd077c04b37db42633f1d0268573ddd5e641e48618e062690755e7c",
+      "entries": 18
     },
     "data/fats/saints.json": {
       "sha256": "1c063f73ac567d77039ba4870abcc419bfc478a2becf6a8e0320ebdd5fbb8775",

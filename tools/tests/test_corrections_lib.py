@@ -209,3 +209,21 @@ def test_named_office_still_resolves_to_exactly_itself():
     c = {"office": "advent-mp", "field": "psalm_rubrics"}
     assert [k for k, _ in resolve_offices(_corpus(), c)] == ["advent-mp"]
     assert resolve_offices(_corpus(), {"office": "nope", "field": "x"}) == []
+
+
+def test_field_creation_allows_missing_field_on_single_named_office():
+    """`old: None` adds a structural section on a single named office."""
+    c = {"office": "advent-mp", "field": "intercessions", "old": None, "new": [{"type": "leader", "text": "Lord, hear us."}]}
+    assert check_office_text(c, None) is None
+
+
+def test_field_creation_rejects_existing_field():
+    c = {"office": "advent-mp", "field": "psalm_rubrics", "old": None, "new": []}
+    problem = check_office_text(c, [{"type": "rubric", "text": "exists"}])
+    assert problem and "already exists" in problem
+
+
+def test_field_creation_rejects_wildcard():
+    c = {"office": "*", "field": "intercessions", "old": None, "new": []}
+    problem = check_office_text_across(c, [None, None])
+    assert problem and "one office only" in problem

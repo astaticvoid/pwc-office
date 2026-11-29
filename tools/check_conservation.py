@@ -119,8 +119,8 @@ with contextlib.redirect_stdout(sys.stderr):
     from extract_psalter import (
         RE_BOOK,
         RE_PSALM_HEAD,
-        RE_SECTION,
         RE_VERSE,
+        is_psalm_section_heading,
         normalise_quotes,
         pdf_lines_with_x0,
         strip_page_header,
@@ -444,6 +444,11 @@ def apply_manifest(pre: ShippedForm, corrections: list[dict],
         out.append((section,
                     squash(raw.replace("\n", " ")),
                     squash(after.replace("\n", " "))))
+    for entry in whole:
+        if entry.get("old") is None:
+            added = squash(" ".join(_texts(entry.get("new"))))
+            if added:
+                out.append((entry.get("field", ""), "", added))
     return out
 
 
@@ -1109,7 +1114,7 @@ def read_psalter_source(lines: list[tuple[float, str]]) -> list[PsalterSourceLin
         if m:
             current = m.group(1)
             out.append(PsalterSourceLine("head", stripped, current, m.group(2).strip()))
-        elif RE_SECTION.match(stripped) or RE_VERSE.match(stripped):
+        elif is_psalm_section_heading(stripped, int(current) if current else None) or RE_VERSE.match(stripped):
             # A section heading ("Part I", "Aleph") and a verse start are both
             # flush content lines; conservation treats them alike.
             out.append(PsalterSourceLine("verse", stripped, current))
