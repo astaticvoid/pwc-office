@@ -464,24 +464,6 @@ body {
   margin-right: var(--sp-1);
 }
 
-/* ── View toggle (book mode) ────────────────────────────────────────────────── */
-
-body.book-mode .verse-num { display: inline; }
-body.book-mode .alt-panel         { display: block !important; }
-body.book-mode .alt-panel-hidden  { display: block !important; }
-/* The printed page has no selector — it prints every alternative with "or"
-   between them. */
-body.book-mode .alt-tabs { display: none; }
-body.book-mode .alt-panel + .alt-panel::before {
-  content: "or";
-  display: block;
-  font-family: var(--font-liturgy);
-  font-style: italic;
-  font-size: var(--fs-rubric);
-  color: var(--color-rubric);
-  margin: var(--sp-3) 0;
-}
-
 /* ── Section headings ───────────────────────────────────────────────────────── */
 
 /* Rank is carried by case first, size second: a main component of the liturgy

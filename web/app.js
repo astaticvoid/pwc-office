@@ -65,7 +65,7 @@ async function restoreStorageFromPreferences() {
     if (migrated !== '1') return;
     if (localStorage.length > 0) return;
     const keys = ['pwc-translation', 'pwc-theme', 'pwc-font-size',
-      'pwc-eval-dismissed', 'pwc-book-mode', 'pwc-alt-collect'];
+      'pwc-eval-dismissed', 'pwc-alt-collect'];
     for (const key of keys) {
       const { value } = await window.__pwcPlugins.Preferences.get({ key });
       if (value) storageSet(key, value);
@@ -1677,38 +1677,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   dayPickerBtn.addEventListener('click', openDayPicker);
   dayPickerClose.addEventListener('click', closeDayPicker);
   dayPickerBackdrop.addEventListener('click', closeDayPicker);
-
-  // Book mode toggle — wired to the settings segmented control
-  const bookModeKey = 'pwc-book-mode';
-
-  function syncViewModeUI(isBook) {
-    const offBtn = document.getElementById('view-mode-office');
-    const bkBtn  = document.getElementById('view-mode-book');
-    if (offBtn) { offBtn.classList.toggle('is-active', !isBook); offBtn.setAttribute('aria-pressed', String(!isBook)); }
-    if (bkBtn)  { bkBtn.classList.toggle('is-active',  isBook);  bkBtn.setAttribute('aria-pressed', String(isBook)); }
-  }
-
-  if (storageGet(bookModeKey) === '1') {
-    document.body.classList.add('book-mode');
-    syncViewModeUI(true);
-  }
-
-  const viewModeOffice = document.getElementById('view-mode-office');
-  const viewModeBook   = document.getElementById('view-mode-book');
-  if (viewModeOffice) viewModeOffice.addEventListener('click', () => {
-    if (document.body.classList.contains('book-mode')) {
-      document.body.classList.remove('book-mode');
-      syncViewModeUI(false);
-      storageSet(bookModeKey, '0');
-    }
-  });
-  if (viewModeBook) viewModeBook.addEventListener('click', () => {
-    if (!document.body.classList.contains('book-mode')) {
-      document.body.classList.add('book-mode');
-      syncViewModeUI(true);
-      storageSet(bookModeKey, '1');
-    }
-  });
 
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') { closeSettings(); closeDayPicker(); }
