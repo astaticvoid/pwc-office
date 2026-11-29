@@ -4,7 +4,7 @@ import { join } from 'path';
 import { test, expect } from '@playwright/test';
 import { gotoOffice, ensureOffice, openDatePicker } from './helpers.js';
 import { richDay, daysNamed, shiftDate, findDay, extremeDay, dayOf, officeOf, seasonFor, partialPsalmDay } from './days.js';
-import { parsePsalmCitation, formatSeasonLabel } from '../../web/render.js';
+import { parsePsalmCitation, formatSeasonLabel, lookupCollect, lookupFatsEntry } from '../../web/render.js';
 
 // A day with structure to exercise rather than today, whose shape is whatever
 // the calendar happens to give: an alternate observance in both offices, two
@@ -182,7 +182,7 @@ test.describe('Office loads', () => {
 
   test('evening prayer: Thanksgiving section present', async ({ page }) => {
     await gotoOffice(page, DATE, 'ep');
-    await expect(page.locator('.office-subsection-title', { hasText: 'Thanksgiving' }))
+    await expect(page.locator('.office-subsection-title', { hasText: /^Thanksgiving$/ }))
       .toBeVisible({ timeout: 5000 });
   });
 });
@@ -1329,16 +1329,16 @@ test.describe('Prayers layout & seasonal collect periods', () => {
     expect(overflow).toBe(false);
   });
 
-  test('Epiphany period renders intercessions bulletin outside collect tabs without nesting', async ({ page }) => {
+  test('Epiphany period renders intercessions before Litany and flat collect tabs without nesting', async ({ page }) => {
     // Any Sunday in Epiphany after the Week of the Baptism of Christ and before Presentation
     const date = findDay('an Epiphany Sunday between Baptism of Christ and Presentation',
       d => seasonFor(d.date) === 'Epiphany' && new Date(d.date + 'T12:00:00Z').getUTCDay() === 0
         && d.date.slice(5) > '01-18' && d.date.slice(5) < '02-02');
     await gotoOffice(page, date, 'mp');
+    // Seasonal intercession bullets render in Intercessions and Thanksgivings (before The Litany)
+    await expect(page.locator('.seg-rubric-list li').first()).toBeVisible({ timeout: 5000 });
     const collectBox = page.locator('#prayers-collect');
-    // Bulletin and bullet list must be visible while Collect of the Day tab is active
-    await expect(collectBox.locator('.seg-rubric-list li').first()).toBeVisible({ timeout: 5000 });
-    await expect(collectBox.locator('> .liturgy .seg-rubric').first()).toContainText('Additional intercessions');
+    await expect(collectBox.locator('> .liturgy .seg-rubric').first()).toContainText('After a period of silence');
     // Flat peer tabs: Collect of the Day + Seasonal I + Seasonal II (no nested .alt-block)
     await expect(collectBox.locator('.alt-block .alt-block')).toHaveCount(0);
     const tabs = collectBox.locator('.alt-tab');
@@ -1362,7 +1362,7 @@ test.describe('Prayers layout & seasonal collect periods', () => {
     await expect(page.locator('#day-meta .meta-item--season')).toHaveText('All Saints');
   });
 
-  test('O Antiphon renders Latin label, separate cf. reference, and Evening Prayer cue on MP', async ({ page }) => {
+  test('O Antiphon renders on Evening Prayer only without an Evening Prayer suffix', async ({ page }) => {
     const date = findDay('an Advent day carrying an O Antiphon',
       d => (d.notes || []).some(n => n.type === 'o_antiphon'));
     await gotoOffice(page, date, 'ep');
@@ -1371,6 +1371,60 @@ test.describe('Prayers layout & seasonal collect periods', () => {
     await expect(page.locator('.note-antiphon-ref')).toContainText('cf.');
 
     await ensureOffice(page, 'mp');
-    await expect(page.locator('.note-antiphon-label')).toContainText('· Evening Prayer');
+    await expect(page.locator('.note-antiphon-label')).toHaveCount(0);
+  });
+
+  test('saint day offers For All the Saints collect as a sibling tab beside the BAS collect', async ({ page }) => {
+    const fats = JSON.parse(readFileSync(join(import.meta.dirname, '../../data/fats/saints.json'), 'utf8'));
+    const date = findDay(
+      'a saint day with both a BAS collect and a For All the Saints collect',
+      d => d.morning?.collect
+        && Boolean(lookupCollect(COLLECTS, d.morning.collect))
+        && Boolean(lookupFatsEntry(fats, d.name)?.collect));
+    const entry = lookupFatsEntry(fats, dayOf(date).name);
+    await gotoOffice(page, date, 'mp');
+    const collectBox = page.locator('#prayers-collect');
+    const fatsTab = collectBox.locator('.alt-tab', { hasText: 'For All the Saints' });
+    await expect(fatsTab).toBeVisible();
+    await fatsTab.click();
+    const snippet = entry.collect.trim().split(/\s+/).slice(0, 5).join(' ');
+    await expect(collectBox.locator('.alt-panel:not(.alt-panel-hidden)')).toContainText(snippet);
+  });
+
+  test('seasonal office renders Intercessions before The Litany followed by the Collect', async ({ page }) => {
+    const date = findDay('the First Sunday of Advent',
+      d => /First Sunday of Advent/i.test(d.name || ''));
+    await gotoOffice(page, date, 'mp');
+    const intercessionsHeading = page.locator('.office-subsection-title', { hasText: 'Intercessions and Thanksgivings' });
+    const litanyHeading = page.locator('.office-subsection-title', { hasText: 'The Litany' });
+    const collectBox = page.locator('#prayers-collect');
+    await expect(intercessionsHeading).toBeVisible();
+    await expect(litanyHeading).toBeVisible();
+    await expect(collectBox).toBeVisible();
+
+    const interY = (await intercessionsHeading.boundingBox()).y;
+    const litanyY = (await litanyHeading.boundingBox()).y;
+    const collectY = (await collectBox.boundingBox()).y;
+    expect(interY).toBeLessThan(litanyY);
+    expect(litanyY).toBeLessThan(collectY);
+  });
+
+  test('psalm with Coverdale-only verses clamps its heading range and shows versification note', async ({ page }) => {
+    const hasPs21Overflow = p => {
+      const cit = typeof p === 'object' ? p.citation : p;
+      return /^21:1-14\b/.test(String(cit || ''));
+    };
+    const date = findDay(
+      'a morning prayer appointing Psalm 21:1-14 (Coverdale versification)',
+      d => (d.morning?.psalms || []).some(hasPs21Overflow));
+    await gotoOffice(page, date, 'mp');
+    const ps21Tab = page.locator('.alt-tab', { hasText: 'Psalm 21' });
+    if (await ps21Tab.count()) await ps21Tab.first().click();
+
+    await expect(page.locator('.alt-panel:not(.alt-panel-hidden) .psalm-title', { hasText: 'Psalm 21:1-13' })).toBeVisible({ timeout: CONTENT_TIMEOUT });
+    const note = page.locator('.alt-panel:not(.alt-panel-hidden) .psalm-versification-note');
+    await expect(note).toBeVisible();
+    await expect(note).toContainText('21:1–14');
+    await expect(note).toContainText('ends at verse 13');
   });
 });

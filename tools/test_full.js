@@ -34,7 +34,7 @@ for (const file of files) {
   const data = JSON.parse(readFileSync(join(lectionaryDir, file), 'utf8'));
   for (const date of Object.keys(data).sort()) {
     for (const ot of ['mp', 'ep']) {
-      const season = officeFormSeason(date, bounds);
+      const season = officeFormSeason(date, bounds, ot);
       const weekday = new Date(date + 'T12:00:00Z').getUTCDay();
       const form = formKey(season, ot, weekday);
       tasks.push({ date, ot, form });

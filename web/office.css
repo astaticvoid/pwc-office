@@ -663,6 +663,10 @@ body.book-mode .alt-panel + .alt-panel::before {
   font-family: var(--font-liturgy); font-size: 0.9rem; font-style: italic;
   color: var(--color-muted); margin: 0 0 var(--sp-3);
 }
+.psalm-versification-note {
+  font-family: var(--font-ui); font-size: var(--fs-micro);
+  color: var(--color-muted); margin: calc(-1 * var(--sp-2)) 0 var(--sp-3);
+}
 
 .psalm-block {
   margin: 0 0 var(--sp-4) var(--indent);

@@ -180,7 +180,7 @@ because it is a live worklist.
 |------|----------------|--------|
 | Seasonal forms (Advent, Lent, etc.) | Different canticles, litanies, and collects | **Largely answered.** The errata pass (2026-08) applied 46 corrections across the seasonal and ordinary forms, and `make audit-errata` now checks every errata block against the published data on demand. Not a line-by-line audit of unerrata'd text, so not closed outright. |
 | Other weekday litany capitalisation | BUG-18 may affect other weekdays | **Moot.** BUG-18's premise came from pdfplumber decoding small-caps as lowercase. fitz decodes the glyphs correctly and the casing corrections were removed wholesale (ADR 0011). |
-| O Antiphons (Dec 17–23) | Render as plain italic; liturgically significant | **Answered.** Styled as accented callouts (`.day-note--antiphon` with Latin eyebrow, Evening Prayer context on MP, and quiet `cf.` scriptural citation line). |
+| O Antiphons (Dec 17–23) | Render as plain italic; liturgically significant | **Answered.** Styled as accented callouts (`.day-note--antiphon` with Latin eyebrow and quiet `cf.` scriptural citation line) rendered on Evening Prayer per ADR 0029. |
 | Collect of the Day accuracy | Verify collected text matches lectionary source | **Answered mechanically.** `validate_lectionary.cjs` resolves every collect reference for all 397 dates × 2 offices against `collects.json`, using the runtime resolution functions rather than a reimplementation. |
 | Year B → Year A transition | Coverage ends Dec 2026 | **Answered.** Year A (2026–2027) lectionary CSV ingested; season bounds and office forms expanded to multi-year cycles across 2025–2027 with 1,402 office checks passing. |
 

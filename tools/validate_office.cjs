@@ -405,7 +405,7 @@ async function main() {
     // Count the number of period groups
     let periods = 0;
     for (const seg of seasonalSegs) {
-      if (seg.type === 'rubric' && !/\bAdditional intercessions\b/i.test(seg.text)) periods++;
+      if (seg.type === 'rubric' && !/\b(?:Additional intercessions|After a period of silence)\b/i.test(seg.text)) periods++;
     }
     if (!pr.dynamic.collectSeasonalItems || pr.dynamic.collectSeasonalItems.length === 0) {
       return { pass: false, detail: `weekIdx ${data.meta.weekIdx} returned no seasonal collect items (${periods} periods available)` };
@@ -527,8 +527,8 @@ async function main() {
       }
       const officeType = fk.endsWith('-ep') ? 'ep' : 'mp';
       const officeData = officeType === 'ep' ? (day.evening || {}) : (day.morning || {});
-      const fSeason = officeFormSeason(entry.date, bounds);
-      const season = seasonOf(entry.date, bounds);
+      const fSeason = officeFormSeason(entry.date, bounds, officeType);
+      const season = seasonOf(entry.date, bounds, officeType);
       const weekIdx = seasonalCollectPeriodIndex(entry.date, fSeason, bounds);
 
       const cfg = {

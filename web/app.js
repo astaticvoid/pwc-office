@@ -7,9 +7,9 @@ import {
   SC_HEADER, SC_FOOTER, SC_CONTINUES,
   collectSecondaryPage, collectCommemorations, assembleSections, formatLiturgicalText, invitatorySegments, phosHilaronSegments,
   splitPsalmRubrics, splitReadingRubrics,
-  parsePsalmCitation,
+  parsePsalmCitation, parsePsalmText, psalmDisplayMeta,
   renderScriptureReading,
-  collectPageNum, lookupCollect, lookupFatsEntry, penitentialSegments,
+  collectPageNum, lookupCollect, lookupFatsEntry, resolveFatsCollects, penitentialSegments,
   dayMarkers,
 } from './render.js';
 import {
@@ -414,28 +414,6 @@ function dayTitle(day, activeName) {
 
 // ── Psalm parsing and rendering ───────────────────────────────────────────────
 
-// Section headings ("Part I", "Aleph", "Beth", … — see RE_SECTION in
-// tools/extract_psalter.py) never carry a verse number or leading space;
-// exclude them so they don't get glued onto the previous verse as running text.
-const PSALM_SECTION_RE = /^(?:Part\s+[IVX]+\b|(?:Aleph|Beth|Gimel|Daleth|He\b|Waw|Zayin|Heth|Teth|Yodh|Kaph|Lamedh|Mem|Nun|Samekh|Ayin|Pe|Tsadhe|Qoph|Resh|Sin|Shin|Taw)\s+)/i;
-
-function parsePsalmText(rawText) {
-  const lines = rawText.split('\n');
-  const verses = [];
-  let cur = null;
-  for (const line of lines) {
-    const m = /^(\d+)\s{1,2}(.*)$/.exec(line);
-    if (m) {
-      if (cur) verses.push(cur);
-      cur = { num: parseInt(m[1]), text: m[2] };
-    } else if (cur && line.trim() && !PSALM_SECTION_RE.test(line)) {
-      cur.text += '\n' + line;
-    }
-  }
-  if (cur) verses.push(cur);
-  return verses;
-}
-
 // `citation.omit` (ADR 0019 item 8) names verse spans that may be left out —
 // shown, not hidden, per item 9: a control may only filter what a rubric
 // makes optional, and nothing here makes a range of *verses within one
@@ -461,7 +439,7 @@ function psalmPlaceholder(citation) {
 async function renderPsalm(citStr, omitRanges) {
   const ref = parsePsalmCitation(citStr);
   const data = await fetchPsalm(ref.num);
-  const verses = parsePsalmText(data.text);
+  const verses = parsePsalmText(data.text, data.number);
   const filtered = ref.start !== null ? verses.filter(v => v.num >= ref.start && v.num <= ref.end) : verses;
   // Clamp each omit range to the verses actually rendered: a citation's
   // omit span can name a verse the psalter doesn't have (a bad span, or one
@@ -476,8 +454,9 @@ async function renderPsalm(citStr, omitRanges) {
   // one psalm to choose between (#162) — so a partial citation's verse range
   // has to survive into this heading or the reader has no way to know they
   // aren't seeing the whole psalm.
-  const range = ref.start !== null ? `:${ref.start}${ref.end !== ref.start ? `-${ref.end}` : ''}` : '';
+  const { range, versificationNote } = psalmDisplayMeta(data.number, ref, verses);
   const titleHtml = `<p class="psalm-title">Psalm ${data.number}${range}${data.title ? ` — <span lang="la">${data.title}</span>` : ''}</p>`;
+  const noteHtml = versificationNote ? `<p class="psalm-versification-note">${esc(versificationNote)}</p>` : '';
   // Each verse is its own block. formatLiturgicalText emits block-level lines,
   // so a <br> join would add an empty line box between every verse, and the
   // number would sit on a line above its own text.
@@ -488,7 +467,7 @@ async function renderPsalm(citStr, omitRanges) {
     const txt = formatLiturgicalText(v.text, prefix, suffix);
     return `<span class="psalm-verse">${txt}</span>`;
   }).join('');
-  return `${titleHtml}<p class="psalm-block">${versesHtml}</p>`;
+  return `${titleHtml}${noteHtml}<p class="psalm-block">${versesHtml}</p>`;
 }
 
 // ── Scripture citation parsing ────────────────────────────────────────────────
@@ -682,7 +661,7 @@ function collectHtml(collects, ref) {
 // the seasonal alternatives, as the rubric directs: "either…or".
 // collectInline: day-level {name, text} extracted from special-day propers
 // — used as the Collect of the Day when no BAS collect ref exists.
-function collectToggleHtml(collects, collectRef, seasonalSegs, shared, fatsEntry, collectInline) {
+function collectToggleHtml(collects, collectRef, seasonalSegs, shared, fatsCollects, collectInline) {
   // Separate the general "Additional intercessions…" rubric (display above toggle)
   // from the actual seasonal collect content.
   let splitAt = 0;
@@ -722,20 +701,35 @@ function collectToggleHtml(collects, collectRef, seasonalSegs, shared, fatsEntry
         `<p class="alt-source">${esc(col.name)}</p>${collectTextHtml(col.text)}`,
       ]));
 
+  // For All the Saints collects (ADR 0029 amending ADR 0020): when a daily BAS
+  // collect exists, surface matched FATS collects as sibling tabs alongside it;
+  // when BAS collect is absent/unresolvable, promote the first FATS entry to
+  // Collect of the Day and keep any co-commemorated ones as siblings.
+  const fatsList = Array.isArray(fatsCollects)
+    ? fatsCollects
+    : (fatsCollects && fatsCollects.collect
+      ? [{ tabLabel: 'For All the Saints', sourceLabel: fatsCollects.date || 'For All the Saints', collect: fatsCollects.collect }]
+      : []);
+  const useFatsAsPrimary = (!hasDaily || !basResolvable) && fatsList.length > 0;
+  const primaryFats = useFatsAsPrimary ? fatsList[0] : null;
+  const siblingFats = useFatsAsPrimary ? fatsList.slice(1) : fatsList;
+
+  function fatsPanelHtml(item) {
+    return `<p class="alt-source">${esc(item.sourceLabel)}</p>${collectTextHtml(item.collect)}`;
+  }
+
   // Everything the ref offers beside the day's own collect, in the order the
-  // ref names them.
+  // ref names them, followed by matched For All the Saints collects.
   const extraEntries = [
     ...(occCollect ? [[occCollect.name, occPanelHtml()]] : []),
     ...commemorationEntries,
+    ...siblingFats.map(item => [item.tabLabel, fatsPanelHtml(item)]),
   ];
-
-  // FATS collect: shown as fallback when BAS collect is absent or unresolvable.
-  const fatsCollect = (!hasDaily || !basResolvable) ? (fatsEntry && fatsEntry.collect) || null : null;
 
   let html = '';
   if (generalRubrics.length) html += `<div class="liturgy">${renderSegments(generalRubrics, shared)}</div>`;
 
-  if (!hasDaily && !hasSeasonal && !fatsCollect) return html + trailingHtml;
+  if (!hasDaily && !hasSeasonal && !primaryFats) return html + trailingHtml;
 
   const stateKey = 'pwc-alt-collect';
   const tabBlock = entries => tabBlockHtml(stateKey, entries);
@@ -744,13 +738,8 @@ function collectToggleHtml(collects, collectRef, seasonalSegs, shared, fatsEntry
     return `<p class="alt-source">${esc(occCollect.name)}</p><p class="collect-text">${esc(occCollect.text)}</p>`;
   }
 
-  function fatsPanelHtml() {
-    const label = fatsEntry && fatsEntry.collect ? (fatsEntry.date || 'For All The Saints') : '';
-    return `<p class="alt-source">${esc(label)}</p><p class="collect-text">${esc(fatsCollect)}</p>`;
-  }
-
   // Ordinary time: seasonal_collects is a single alternatives block (Group I / Group II).
-  // Render as 3 flat tabs (+ optional Occasional Prayer tab) instead of nesting.
+  // Render as 3 flat tabs (+ optional Occasional Prayer / FATS tabs) instead of nesting.
   const isSingleAlt = seasonalContent.length === 1 && seasonalContent[0].type === 'alternatives';
   const SC_ALT_EITHER = /^Either the Collect/i;
 
@@ -768,8 +757,9 @@ function collectToggleHtml(collects, collectRef, seasonalSegs, shared, fatsEntry
     }
     if (eitherRubric) html += `<div class="liturgy">${renderSegments([eitherRubric], shared)}</div>`;
     const entries = [];
-    if (hasDaily) entries.push(['Collect of the Day', dailyHtml()]);
-    if (fatsCollect && !hasDaily) entries.push(['Collect of the Day', fatsPanelHtml()]);
+    if (basResolvable) entries.push(['Collect of the Day', dailyHtml()]);
+    else if (primaryFats) entries.push(['Collect of the Day', fatsPanelHtml(primaryFats)]);
+    else if (hasDaily) entries.push(['Collect of the Day', dailyHtml()]);
     altGroups.forEach(g => {
       const cleanSegs = g.segments.filter(s =>
         !(s.type === 'rubric' && (SC_ALT_EITHER.test(s.text) || SC_FOOTER.test(s.text)))
@@ -796,31 +786,43 @@ function collectToggleHtml(collects, collectRef, seasonalSegs, shared, fatsEntry
     ];
   }
 
-  if (hasDaily && hasSeasonal) {
+  if (basResolvable && hasSeasonal) {
     const entries = [
       ['Collect of the Day', dailyHtml()],
       ...seasonalCollectEntries(),
       ...extraEntries,
     ];
     html += tabBlock(entries);
-  } else if (hasDaily) {
+  } else if (basResolvable) {
     if (extraEntries.length) {
       html += tabBlock([['Collect of the Day', dailyHtml()], ...extraEntries]);
     } else {
       html += `<h3 class="office-subsection-title">Collect of the Day</h3>${dailyHtml()}`;
     }
-  } else if (fatsCollect) {
-    // No BAS collect entry — fall back to FATS collect
+  } else if (primaryFats) {
+    // No resolvable BAS collect entry — fall back to FATS collect
     if (hasSeasonal) {
       html += tabBlock([
-        ['Collect of the Day', fatsPanelHtml()],
+        ['Collect of the Day', fatsPanelHtml(primaryFats)],
         ...seasonalCollectEntries(),
         ...extraEntries,
       ]);
     } else if (extraEntries.length) {
-      html += tabBlock([['Collect of the Day', fatsPanelHtml()], ...extraEntries]);
+      html += tabBlock([['Collect of the Day', fatsPanelHtml(primaryFats)], ...extraEntries]);
     } else {
-      html += `<h3 class="office-subsection-title">Collect of the Day</h3>${fatsPanelHtml()}`;
+      html += `<h3 class="office-subsection-title">Collect of the Day</h3>${fatsPanelHtml(primaryFats)}`;
+    }
+  } else if (hasDaily && hasSeasonal) {
+    html += tabBlock([
+      ['Collect of the Day', dailyHtml()],
+      ...seasonalCollectEntries(),
+      ...extraEntries,
+    ]);
+  } else if (hasDaily) {
+    if (extraEntries.length) {
+      html += tabBlock([['Collect of the Day', dailyHtml()], ...extraEntries]);
+    } else {
+      html += `<h3 class="office-subsection-title">Collect of the Day</h3>${dailyHtml()}`;
     }
   } else {
     html += `<h3 class="office-subsection-title">Seasonal Collect</h3><div class="liturgy">${renderSegments(seasonalContent, shared)}</div>`;
@@ -930,8 +932,8 @@ async function render(dateStr, officeType, translation) {
 
   const d = new Date(dateStr + 'T00:00:00Z');
   const weekday = d.getUTCDay();
-  const season = seasonOf(dateStr, bounds);
-  const fSeason = officeFormSeason(dateStr, bounds);
+  const season = seasonOf(dateStr, bounds, officeType);
+  const fSeason = officeFormSeason(dateStr, bounds, officeType);
   const weekIdx = seasonalCollectPeriodIndex(dateStr, fSeason, bounds);
   const key = formKey(fSeason, officeType, weekday);
   const form = offices[key] || null;
@@ -1030,9 +1032,10 @@ async function render(dateStr, officeType, translation) {
         `</div>`);
     }
 
+    const isPrimaryEve = activeObs === 'primary' && activeOfficeData.rank === 'eve' && !activeOfficeData.name;
     const obsPeople = activeObs === 'alternate'
       ? (activeOfficeData.name ? [activeOfficeData.name] : [])
-      : [day.name, ...(day.commemorations || []).map(c => c.name)];
+      : (isPrimaryEve ? [] : [day.name, ...(day.commemorations || []).map(c => c.name)]);
     for (const person of obsPeople.filter(Boolean)) {
       const entry = lookupFatsEntry(fats, person);
       if (!entry || !entry.bio) continue;
@@ -1149,8 +1152,9 @@ async function render(dateStr, officeType, translation) {
       if (type === 'source_note') return;
       const text = typeof n === 'object' ? n.text : n;
 
-      // ── O Antiphon — liturgical block with Latin title ──────────────────────
+      // ── O Antiphon — liturgical block with Latin title (Evening Prayer only; ADR 0029) ──
       if (type === 'o_antiphon') {
+        if (officeType !== 'ep') return;
         // Text format: "O Sapientia: O Wisdom, coming forth… cf. Ecclesiasticus 24:3; Wisdom 8:1"
         const colonIdx = text.indexOf(': ');
         const latinName = colonIdx > 0 ? text.slice(0, colonIdx) : 'O Antiphon';
@@ -1163,7 +1167,7 @@ async function render(dateStr, officeType, translation) {
         block.className = 'day-note day-note--antiphon';
         const label = document.createElement('span');
         label.className = 'note-antiphon-label';
-        label.textContent = officeType === 'ep' ? latinName : `${latinName} · Evening Prayer`;
+        label.textContent = latinName;
         const bodyP = document.createElement('p');
         bodyP.className = 'note-antiphon-body';
         bodyP.appendChild(renderNoteText(body));
@@ -1301,7 +1305,16 @@ async function render(dateStr, officeType, translation) {
       // extracted per form, and closes the affirmation section above (#84).
       html += renderSubsection('The Litany', form.litany, shared);
     }
-    html += `<div id="prayers-collect">${collectToggleHtml(collects, activeOfficeData.collect, seasonalSegs, shared, fatsEntry, day.collect_inline)}</div>`;
+    const isPrimaryEve = activeObs === 'primary' && activeOfficeData.rank === 'eve' && !activeOfficeData.name;
+    const fatsPeople = activeObs === 'alternate'
+      ? (activeOfficeData.name
+        ? [activeOfficeData.name]
+        : (/\bCom:/i.test(activeOfficeData.collect || '')
+          ? (day.commemorations || []).map(c => c.name)
+          : []))
+      : (isPrimaryEve ? [] : [day.name, ...(day.commemorations || []).map(c => c.name)]);
+    const fatsCollects = resolveFatsCollects(fats, fatsPeople);
+    html += `<div id="prayers-collect">${collectToggleHtml(collects, activeOfficeData.collect, seasonalSegs, shared, fatsCollects, day.collect_inline)}</div>`;
     if (form.lords_prayer_intro && form.lords_prayer_intro.length) {
       html += `<h3 class="office-subsection-title">The Lord's Prayer</h3>`;
       html += `<div class="liturgy">${renderSegments(form.lords_prayer_intro, shared, true)}</div>`;

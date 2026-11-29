@@ -15,7 +15,7 @@ const bounds = HAS_DATA ? JSON.parse(readFileSync(join(DATA_DIR, 'season_bounds.
 // cli/book.js takes a form name (e.g. "advent-mp"), not an office type —
 // derive it the same way cli/office.js does internally.
 function formNameFor(date, type) {
-  const season  = officeFormSeason(date, bounds);
+  const season  = officeFormSeason(date, bounds, type);
   const weekday = new Date(date + 'T12:00:00Z').getUTCDay();
   return formKey(season, type, weekday);
 }

@@ -29,7 +29,7 @@ try {
   lectionaryDay = lect[dateStr] || null;
 } catch {}
 
-const fSeason = officeFormSeason(dateStr, bounds);
+const fSeason = officeFormSeason(dateStr, bounds, officeType);
 const weekday = new Date(dateStr + 'T12:00:00Z').getUTCDay();
 const key     = formKey(fSeason, officeType, weekday);
 const form    = offices[key];

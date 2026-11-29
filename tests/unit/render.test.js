@@ -9,6 +9,8 @@ import {
   parseCitation, expandCitationForDisplay, SINGLE_CHAPTER_BOOKS,
   collectCommemorations, lookupFatsEntry, fatsCandidates, penitentialSegments,
   stripDanglingEditorsBrackets, MARKER_LABELS, dayMarkers, formatSeasonLabel,
+  parsePsalmText, psalmDisplayMeta, parsePsalmCitation, resolveFatsCollects,
+  extractVersesWithChapter, renderChapterHtml,
 } from '../../web/render.js';
 
 const DATA_DIR = join(import.meta.dirname, '../../data');
@@ -1303,14 +1305,22 @@ describe.skipIf(!HAS_DATA)('filterSeasonalCollects period separation', () => {
     expect(filtered[1]).toEqual({ type: 'rubric', text: 'Morning Prayer continues with the Lord’s Prayer.' });
   });
 
-  test('epiphany keeps intercessions bulletin outside alternatives and renders period collects', () => {
+  test('epiphany places seasonal intercessions before litany and renders period collects', () => {
+    const intercessions = offices['epiphany-mp'].intercessions;
+    expect(Array.isArray(intercessions)).toBe(true);
+    expect(intercessions).toHaveLength(1);
+    expect(intercessions[0].type).toBe('rubric');
+    expect(intercessions[0].text).toContain('The community may offer its intercessions');
+    expect(intercessions[0].text).toContain('• the unity of the Church');
+    expect(intercessions[0].text).toContain('The Prayers continue with the Litany');
+
     const sc = offices['epiphany-mp'].seasonal_collects;
     expect(sc[0].type).toBe('rubric');
-    expect(sc[0].text).toContain('Additional intercessions');
+    expect(sc[0].text).toMatch(/^After a period of silence either the Collect/);
     expect(sc[0].text).not.toContain('Week of Epiphany');
 
     const between = filterSeasonalCollects(sc, 2);
-    expect(between[0].text).toContain('Additional intercessions');
+    expect(between[0].text).toMatch(/^After a period of silence either the Collect/);
     expect(between[1]).toEqual({ type: 'rubric', text: 'Between the Baptism of Christ and Presentation' });
     expect(between[2].type).toBe('alternatives');
     expect(between[2].groups.map(g => g.label)).toEqual(['I', 'II']);
@@ -1357,7 +1367,7 @@ describe.skipIf(!HAS_DATA)('filterSeasonalCollects period separation', () => {
     const fk = formKey(fSeason, 'mp', new Date(dateStr + 'T00:00:00Z').getUTCDay());
     const idx = seasonalCollectPeriodIndex(dateStr, fSeason, bounds);
     const segs = filterSeasonalCollects(offices[fk].seasonal_collects, idx);
-    const periodRubric = segs.find(s => s.type === 'rubric' && !/^Additional|^Morning|^The Lord/.test(s.text));
+    const periodRubric = segs.find(s => s.type === 'rubric' && !/^Additional|^After a period|^Morning|^The Lord/.test(s.text));
     expect(periodRubric?.text).toBe(expectedHeading);
   });
 
@@ -1403,5 +1413,162 @@ describe.skipIf(!HAS_DATA)('filterSeasonalCollects period separation', () => {
       }
     }
     expect(missing).toEqual([]);
+  });
+});
+
+// ── ADR 0029 editorial revisions and fidelity fixes ─────────────────────────────
+
+describe('ADR 0029 editorial revisions and fidelity fixes', () => {
+  test('parsePsalmText preserves unindented "he " half-lines while stripping Part and Ps 119 stanzas', () => {
+    if (HAS_DATA) {
+      const psalter = JSON.parse(readFileSync(join(DATA_DIR, 'psalter.json'), 'utf8'));
+      const ps21 = parsePsalmText(psalter['21'].text, 21);
+      expect(ps21.find(v => v.num === 7)?.text).toContain('he will not fall.');
+
+      const ps45 = parsePsalmText(psalter['45'].text, 45);
+      expect(ps45.find(v => v.num === 11)?.text).toContain('he is your master; therefore do him honour.');
+
+      const ps89 = parsePsalmText(psalter['89'].text, 89);
+      expect(ps89.find(v => v.num === 41)?.text).toContain('he has become the scorn of his neighbours.');
+
+      const ps66 = parsePsalmText(psalter['66'].text, 66);
+      expect(ps66.find(v => v.num === 19)?.text).toMatch(/^but in truth God has heard me/);
+
+      const ps119 = parsePsalmText(psalter['119'].text, 119);
+      expect(ps119.some(v => /(?:Aleph|He|Sadhe)\s{2,}/.test(v.text))).toBe(false);
+    }
+
+    const sample18 = '1  Line one *\nhe walks in light.\nPart II\n10  Second part *';
+    expect(parsePsalmText(sample18, 18)).toEqual([
+      { num: 1, text: 'Line one *\nhe walks in light.' },
+      { num: 10, text: 'Second part *' },
+    ]);
+  });
+
+  test('psalmDisplayMeta clamps Coverdale end verse above ILLP maxVerse and emits a quiet note', () => {
+    const psalter = HAS_DATA ? JSON.parse(readFileSync(join(DATA_DIR, 'psalter.json'), 'utf8')) : null;
+    if (psalter) {
+      const ps21 = parsePsalmText(psalter['21'].text, 21);
+      const m21 = psalmDisplayMeta(21, parsePsalmCitation('21:1-14'), ps21);
+      expect(m21.range).toBe(':1-13');
+      expect(m21.versificationNote).toContain('21:1–14');
+      expect(m21.versificationNote).toContain('ends at verse 13');
+
+      const ps37 = parsePsalmText(psalter['37'].text, 37);
+      const m37 = psalmDisplayMeta(37, parsePsalmCitation('37:19-42'), ps37);
+      expect(m37.range).toBe(':19-40');
+      expect(m37.versificationNote).toContain('37:19–42');
+      expect(m37.versificationNote).toContain('ends at verse 40');
+
+      const m21Ok = psalmDisplayMeta(21, parsePsalmCitation('21:1-7'), ps21);
+      expect(m21Ok.range).toBe(':1-7');
+      expect(m21Ok.versificationNote).toBe('');
+    }
+  });
+
+  test('extractVersesWithChapter and renderChapterHtml omit empty NRSVue text-critical verses', () => {
+    const syntheticBook = {
+      '28': { '28': 'salvation of God.', '29': '', '30': 'He lived there two whole years.' },
+    };
+    const extracted = extractVersesWithChapter(syntheticBook, { startCh: 28, startV: 28, endCh: 28, endV: 30 });
+    expect(extracted.map(v => v.v)).toEqual([28, 30]);
+
+    const html = renderChapterHtml([
+      { ch: 28, v: 28, text: 'salvation of God.' },
+      { ch: 28, v: 29, text: '   ' },
+      { ch: 28, v: 30, text: 'He lived there.' },
+    ], 28, null);
+    expect(html).not.toContain('>29<');
+    expect(html).toContain('>28<');
+    expect(html).toContain('>30<');
+
+    const nrsvueDir = join(DATA_DIR, 'translations/nrsvue');
+    if (existsSync(nrsvueDir)) {
+      const acts = JSON.parse(readFileSync(join(nrsvueDir, 'Acts.json'), 'utf8'));
+      const actsExtracted = extractVersesWithChapter(acts, { startCh: 28, startV: 17, endCh: 28, endV: 30 });
+      expect(actsExtracted.some(v => v.v === 29)).toBe(false);
+      expect(actsExtracted.every(v => v.text && v.text.trim().length > 0)).toBe(true);
+
+      const omittedCases = [
+        ['Matthew', 17, 21], ['Matthew', 18, 11], ['Matthew', 23, 14],
+        ['Mark', 7, 16], ['Mark', 9, 44], ['Mark', 9, 46], ['Mark', 11, 26], ['Mark', 15, 28],
+        ['Luke', 17, 36], ['Luke', 23, 17], ['John', 5, 4],
+        ['Acts', 8, 37], ['Acts', 15, 34], ['Acts', 24, 7], ['Acts', 28, 29],
+        ['Romans', 16, 24],
+      ];
+      for (const [bookName, ch, v] of omittedCases) {
+        const book = JSON.parse(readFileSync(join(nrsvueDir, `${bookName}.json`), 'utf8'));
+        const vs = extractVersesWithChapter(book, { startCh: ch, startV: v - 1, endCh: ch, endV: v + 1 });
+        expect(vs.some(item => item.v === v)).toBe(false);
+      }
+    }
+  });
+
+  test('_shared.doxology has canonical I Father / II Source / III Trinity ordering and all 16 seasonal forms have intercessions', () => {
+    if (!HAS_DATA) return;
+    const groups = shared.doxology.groups;
+    expect(groups.map(g => g.label)).toEqual(['I', 'II', 'III']);
+    expect(groups[0].segments[0].text).toContain('Glory to the Father, and to the Son');
+    expect(groups[1].segments[0].text).toContain('Glory to God, Source of all being');
+    expect(groups[2].segments[0].text).toContain('Glory to the holy and undivided Trinity');
+
+    const seasonalKeys = forms.filter(([k]) => !k.startsWith('ordinary-'));
+    expect(seasonalKeys).toHaveLength(16);
+    for (const [fk, form] of seasonalKeys) {
+      expect(Array.isArray(form.intercessions), `${fk} missing intercessions`).toBe(true);
+      expect(form.intercessions).toHaveLength(1);
+      expect(form.intercessions[0].text, `${fk} intercessions missing bullets`).toContain('• ');
+      expect(form.intercessions[0].text, `${fk} intercessions missing Litany handoff`).toContain('Litany');
+      expect(form.affirmation[form.affirmation.length - 1].text, `${fk} affirmation handoff`)
+        .toMatch(/continues with the Prayers\.$/);
+      expect(form.seasonal_collects[0].text, `${fk} seasonal_collects[0] should start with silence cue`)
+        .toMatch(/^After a period of silence either the Collect/);
+    }
+  });
+
+  test('resolveFatsCollects returns single, multi-saint, and empty FATS collects cleanly', () => {
+    const fakeFats = {
+      'William Laud': { date: 'Jan 10', collect: 'O God of courage...' },
+      'Hilda of Whitby': { date: 'Nov 17', collect: 'Lord of the monastic way...' },
+      'Aidan of Lindisfarne': { date: 'Aug 31', collect: 'Merciful God...' },
+      'Duplicate Entry': { date: 'Dec 1', collect: 'O God of courage...' },
+    };
+    const single = resolveFatsCollects(fakeFats, ['William Laud, Archbishop of Canterbury, 1645']);
+    expect(single).toHaveLength(1);
+    expect(single[0].tabLabel).toBe('For All the Saints');
+    expect(single[0].collect).toBe('O God of courage...');
+
+    const multi = resolveFatsCollects(fakeFats, ['Hilda of Whitby, Abbess', 'Aidan of Lindisfarne, Bishop']);
+    expect(multi).toHaveLength(2);
+    expect(multi[0].tabLabel).toBe('FAS: Hilda of Whitby');
+    expect(multi[1].tabLabel).toBe('FAS: Aidan of Lindisfarne');
+
+    const deduped = resolveFatsCollects(fakeFats, ['William Laud', 'Duplicate Entry']);
+    expect(deduped).toHaveLength(1);
+
+    expect(resolveFatsCollects(fakeFats, ['Not A Saint'])).toEqual([]);
+    expect(resolveFatsCollects(null, ['William Laud'])).toEqual([]);
+  });
+
+  test('Epiphany (Jan 6–Feb 2) and Christmas Eve (Dec 24 EP) seasonal bounds and forms', () => {
+    if (!HAS_DATA) return;
+    expect(seasonOf('2026-01-05', bounds, 'mp')).toBe('Christmas');
+    expect(seasonOf('2026-01-06', bounds, 'mp')).toBe('Epiphany');
+    expect(officeFormSeason('2026-01-05', bounds, 'mp')).toBe('Christmas');
+    expect(officeFormSeason('2026-01-06', bounds, 'mp')).toBe('Epiphany');
+    expect(officeFormSeason('2026-02-02', bounds, 'mp')).toBe('Epiphany');
+    expect(officeFormSeason('2026-02-03', bounds, 'mp')).toBe('OrdinaryTime');
+
+    expect(seasonOf('2026-12-24', bounds, 'mp')).toBe('Advent');
+    expect(seasonOf('2026-12-24', bounds, 'ep')).toBe('Christmas');
+    expect(officeFormSeason('2026-12-24', bounds, 'mp')).toBe('Advent');
+    expect(officeFormSeason('2026-12-24', bounds, 'ep')).toBe('Christmas');
+    expect(seasonalCollectPeriodIndex('2026-12-24', 'Christmas', bounds)).toBe(0);
+
+    // Baptism of the Lord bound vs flat-bounds fallback to epiphany
+    expect(seasonalCollectPeriodIndex('2027-01-09', 'Epiphany', bounds)).toBe(0);
+    expect(seasonalCollectPeriodIndex('2027-01-10', 'Epiphany', bounds)).toBe(1);
+    const flatFallback = { christmas: '2026-12-25', epiphany: '2027-01-10', presentation: '2027-02-02' };
+    expect(seasonalCollectPeriodIndex('2027-01-10', 'Epiphany', flatFallback)).toBe(1);
   });
 });

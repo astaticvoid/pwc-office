@@ -126,7 +126,7 @@ export function isSkippedRubric(text) {
 }
 
 // Exported so app.js can use them in collectToggleHtml without re-declaration.
-export const SC_HEADER = /^Additional\s+intercessions/i;
+export const SC_HEADER = /^(?:Additional\s+intercessions|After\s+a\s+period\s+of\s+silence\s+either\s+the\s+Collect)/i;
 export const SC_FOOTER = /^the\s+Lord['’]s\s+Prayer/i;
 export const SC_CONTINUES = /^(?:Morning|Evening)\s+Prayer\s+continues\s+with\s+the\s+Lord['’]s\s+Prayer/i;
 
@@ -413,13 +413,14 @@ export function formatLiturgicalText(text, prefix = '', suffix = '') {
 
 // ── Date / season ─────────────────────────────────────────────────────────────
 
-export function seasonOf(dateStr, bounds) {
+export function seasonOf(dateStr, bounds, officeType) {
   if (!dateStr || typeof dateStr !== 'string') return 'OrdinaryTime';
   if (bounds?.years) {
     const y = dateStr.slice(0, 4);
     const prevY = String(Number(y) - 1);
     const by = bounds.years[y] || {};
     const prevBy = bounds.years[prevY] || {};
+    if (officeType === 'ep' && dateStr.slice(5) === '12-24' && (by.christmas || by.advent_i)) return 'Christmas';
     if (by.christmas && dateStr >= by.christmas) return 'Christmas';
     if (by.advent_i && dateStr >= by.advent_i) return 'Advent';
     if (by.all_saints && dateStr >= by.all_saints) return 'AllSaints';
@@ -437,6 +438,7 @@ export function seasonOf(dateStr, bounds) {
 
   const d = parseDate(dateStr);
   const passionStart = parseDate(bounds.passiontide || bounds.palm_sunday);
+  if (officeType === 'ep' && dateStr.slice(5) === '12-24') return 'Christmas';
   if (parseDate(bounds.christmas_ii)  && d >= parseDate(bounds.christmas_ii))  return 'Christmas';
   if (parseDate(bounds.advent_ii)     && d >= parseDate(bounds.advent_ii))     return 'Advent';
   if (parseDate(bounds.all_saints)    && d >= parseDate(bounds.all_saints))    return 'AllSaints';
@@ -451,13 +453,14 @@ export function seasonOf(dateStr, bounds) {
   return 'OrdinaryTime';
 }
 
-export function officeFormSeason(dateStr, bounds) {
+export function officeFormSeason(dateStr, bounds, officeType) {
   if (!dateStr || typeof dateStr !== 'string') return 'OrdinaryTime';
   if (bounds?.years) {
     const y = dateStr.slice(0, 4);
     const prevY = String(Number(y) - 1);
     const by = bounds.years[y] || {};
     const prevBy = bounds.years[prevY] || {};
+    if (officeType === 'ep' && dateStr.slice(5) === '12-24' && (by.christmas || by.advent_i)) return 'Christmas';
     if (by.christmas && dateStr >= by.christmas) return 'Christmas';
     if (by.advent_i && dateStr >= by.advent_i) return 'Advent';
     if (by.all_saints && dateStr >= by.all_saints) return 'AllSaints';
@@ -468,7 +471,7 @@ export function officeFormSeason(dateStr, bounds) {
     const passionStart = by.passiontide || by.palm_sunday;
     if (passionStart && dateStr >= passionStart) return 'Passiontide';
     if (by.ash_wednesday && dateStr >= by.ash_wednesday) return 'Lent';
-    if (by.presentation && dateStr >= by.presentation) return 'OrdinaryTime';
+    if (by.presentation && dateStr > by.presentation) return 'OrdinaryTime';
     if (by.epiphany && dateStr >= by.epiphany) return 'Epiphany';
     // Days in early January before Epiphany are in Christmastide from previous year
     if (prevBy.christmas && by.epiphany && dateStr < by.epiphany) return 'Christmas';
@@ -479,6 +482,7 @@ export function officeFormSeason(dateStr, bounds) {
   const passionStart      = parseDate(bounds.passiontide || bounds.palm_sunday);
   const pentecostFormStart = parseDate(bounds.ascension || bounds.pentecost);
   const trinityEnd        = parseDate(bounds.trinity_sunday);
+  if (officeType === 'ep' && dateStr.slice(5) === '12-24') return 'Christmas';
   if (parseDate(bounds.christmas_ii)  && d >= parseDate(bounds.christmas_ii))  return 'Christmas';
   if (parseDate(bounds.advent_ii)     && d >= parseDate(bounds.advent_ii))     return 'Advent';
   if (parseDate(bounds.all_saints)    && d >= parseDate(bounds.all_saints))    return 'AllSaints';
@@ -487,7 +491,7 @@ export function officeFormSeason(dateStr, bounds) {
   if (parseDate(bounds.easter)        && d >= parseDate(bounds.easter))        return 'Easter';
   if (passionStart                    && d >= passionStart)                    return 'Passiontide';
   if (parseDate(bounds.ash_wednesday) && d >= parseDate(bounds.ash_wednesday)) return 'Lent';
-  if (parseDate(bounds.presentation)  && d >= parseDate(bounds.presentation))  return 'OrdinaryTime';
+  if (parseDate(bounds.presentation)  && d > parseDate(bounds.presentation))   return 'OrdinaryTime';
   if (parseDate(bounds.epiphany)      && d >= parseDate(bounds.epiphany))      return 'Epiphany';
   if (parseDate(bounds.christmas)     && d >= parseDate(bounds.christmas))     return 'Christmas';
   if (parseDate(bounds.advent_i)      && d >= parseDate(bounds.advent_i))      return 'Advent';
@@ -590,11 +594,11 @@ export function seasonalCollectPeriodIndex(dateStr, season, bounds) {
   }
 
   if (season === 'Epiphany') {
-    const baptism = parseDate(by.epiphany || bounds?.epiphany);
+    const baptism = parseDate(by.baptism_of_the_lord || bounds?.baptism_of_the_lord || by.epiphany || bounds?.epiphany);
     const pres    = parseDate(by.presentation || bounds?.presentation);
     if (pres && d >= pres) return 3; // Presentation
     if (!baptism) return 0;
-    if (d < baptism) return 0;       // Week of Epiphany
+    if (d < baptism) return 0;       // Week of Epiphany (Jan 6 to Baptism)
     if (d < addUtcDays(baptism, 7)) return 1; // Week of the Baptism of Christ
     return 2;                        // Between the Baptism of Christ and Presentation
   }
@@ -824,7 +828,8 @@ export function extractVersesWithChapter(book, range) {
     const maxV = Math.max(...Object.keys(chData).map(Number));
     const endV = ch === range.endCh ? range.endV : maxV;
     for (let v = startV; v <= endV; v++) {
-      if (chData[String(v)] !== undefined) lines.push({ ch, v, text: chData[String(v)] });
+      const txt = chData[String(v)];
+      if (txt !== undefined && String(txt).trim()) lines.push({ ch, v, text: txt });
     }
   }
   return lines;
@@ -838,7 +843,9 @@ export function extractVersesWithChapter(book, range) {
  * @returns {string} HTML paragraphs
  */
 export function renderChapterHtml(chVerses, chNum, breaks) {
-  const firstV = chVerses[0].v;
+  const nonEmptyVerses = chVerses.filter(v => v && v.text && String(v.text).trim());
+  if (!nonEmptyVerses.length) return '';
+  const firstV = nonEmptyVerses[0].v;
   const renderVerse = (v) => {
     const num = (v.v === 1 && firstV === 1) ? '' : `<sup class="verse-num">${v.v}</sup>\u00A0`;
     return `${num}${esc(v.text)}`;
@@ -847,7 +854,7 @@ export function renderChapterHtml(chVerses, chNum, breaks) {
   const blocks = [];
 
   if (!breaks || breaks.length === 0) {
-    blocks.push(`<p class="scripture-block">${chDrop}${chVerses.map(renderVerse).join(' ')}</p>`);
+    blocks.push(`<p class="scripture-block">${chDrop}${nonEmptyVerses.map(renderVerse).join(' ')}</p>`);
     return blocks.join('\n');
   }
 
@@ -858,7 +865,7 @@ export function renderChapterHtml(chVerses, chNum, breaks) {
   for (let i = 0; i < sortedBreaks.length; i++) {
     const paraStart = sortedBreaks[i];
     const paraEnd = i + 1 < sortedBreaks.length ? sortedBreaks[i + 1] - 1 : Infinity;
-    const paraVerses = chVerses.filter(v => v.v >= paraStart && v.v <= paraEnd);
+    const paraVerses = nonEmptyVerses.filter(v => v.v >= paraStart && v.v <= paraEnd);
     if (paraVerses.length > 0) {
       const prefix = i === 0 ? chDrop : '';
       blocks.push(`<p class="scripture-block">${prefix}${paraVerses.map(renderVerse).join(' ')}</p>`);
@@ -972,6 +979,53 @@ export function parsePsalmCitation(c) {
   const dash = range.indexOf('-');
   if (dash < 0) { const v = parseInt(range); return { num, start: v, end: v }; }
   return { num, start: parseInt(range.slice(0, dash)), end: parseInt(range.slice(dash + 1)) };
+}
+
+const PSALM_PART_RE = /^Part\s+[IVX]+\b/;
+const PSALM_HEBREW_STANZA_RE = /^(?:Aleph|Beth|Gimel|Daleth|He|Waw|Zayin|Heth|Teth|Yodh|Kaph|Lamedh|Mem|Nun|Samekh|Ayin|Pe|Sadhe|Tsadhe|Qoph|Resh|Sin|Shin|Taw)\s{2,}[A-Z]/;
+
+/**
+ * Parse raw psalter text into verse objects, stripping Part/stanza headings
+ * without dropping unindented half-lines starting with "he ".
+ * @param {string} rawText
+ * @param {number} [psalmNum]
+ * @returns {Array<{num:number, text:string}>}
+ */
+export function parsePsalmText(rawText, psalmNum) {
+  const lines = rawText.split('\n');
+  const verses = [];
+  let cur = null;
+  for (const line of lines) {
+    const m = /^(\d+)\s{1,2}(.*)$/.exec(line);
+    if (m) {
+      if (cur) verses.push(cur);
+      cur = { num: parseInt(m[1]), text: m[2] };
+    } else if (cur && line.trim()) {
+      const isSection = PSALM_PART_RE.test(line)
+        || (psalmNum === 119 && PSALM_HEBREW_STANZA_RE.test(line));
+      if (!isSection) cur.text += '\n' + line;
+    }
+  }
+  if (cur) verses.push(cur);
+  return verses;
+}
+
+/**
+ * Compute display heading range and any BAS-vs-ILLP versification note.
+ * @param {number} psalmNum
+ * @param {{num:number, start:number|null, end:number|null}} ref
+ * @param {Array<{num:number}>} verses
+ * @returns {{ range: string, versificationNote: string }}
+ */
+export function psalmDisplayMeta(psalmNum, ref, verses) {
+  if (ref.start === null) return { range: '', versificationNote: '' };
+  const maxVerse = verses.length ? verses[verses.length - 1].num : ref.end;
+  const clampedEnd = ref.end > maxVerse ? Math.max(ref.start, maxVerse) : ref.end;
+  const range = `:${ref.start}${clampedEnd !== ref.start ? `-${clampedEnd}` : ''}`;
+  const versificationNote = ref.end > maxVerse
+    ? `BAS lectionary cites ${psalmNum}:${ref.start}\u2013${ref.end} (Coverdale versification); the Liturgical Psalter ends at verse ${maxVerse}.`
+    : '';
+  return { range, versificationNote };
 }
 
 // ── Collect lookup ──────────────────────────────────────────────────────────────
@@ -1596,6 +1650,40 @@ export function collectCommemorations(ref) {
     if (pages.length) out.push({ of: m[1].trim(), pages });
   }
   return out;
+}
+
+/**
+ * Resolve For All the Saints collects for the active observance's saints/commemorations
+ * (ADR 0029 amending ADR 0020 Clause 2). Deduplicates identical collects.
+ * @param {object|null} fats
+ * @param {string[]} names
+ * @returns {Array<{tabLabel: string, sourceLabel: string, collect: string}>}
+ */
+export function resolveFatsCollects(fats, names) {
+  if (!fats || !Array.isArray(names)) return [];
+  const matches = [];
+  const seen = new Set();
+  for (const rawName of names) {
+    if (!rawName) continue;
+    const keys = fatsCandidates(fats, rawName);
+    const resolved = keys.length
+      ? keys.map(k => ({ key: k, entry: fats[k] })).filter(x => x.entry)
+      : (() => {
+        const entry = lookupFatsEntry(fats, rawName);
+        return entry ? [{ key: null, entry }] : [];
+      })();
+    for (const { key, entry } of resolved) {
+      if (!entry.collect || seen.has(entry.collect)) continue;
+      seen.add(entry.collect);
+      const shortName = key || rawName.split(',')[0].trim();
+      matches.push({ rawName: key || rawName, shortName, entry });
+    }
+  }
+  return matches.map(({ rawName, shortName, entry }) => ({
+    tabLabel: matches.length > 1 ? `FAS: ${shortName}` : 'For All the Saints',
+    sourceLabel: `${rawName} — ${entry.date ? `${entry.date} — ` : ''}For All the Saints`,
+    collect: entry.collect,
+  }));
 }
 
 // ── Full-office structured output ─────────────────────────────────────────
