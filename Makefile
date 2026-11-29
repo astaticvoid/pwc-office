@@ -5,7 +5,7 @@ DEPLOY_TARGET ?= diocese
 EVAL_AUTH_TOKEN :=
 export
 
-.PHONY: lint-css check-conservation venv extract-baseline extract-diff invalidate-production test test-unit test-smoke test-seasonal test-full test-tools build check-dist check-integrity check-text audit-errata intake-year serve serve-fg serve-dist stop status restart deploy test-web validate fetch-sources extract mobile-sync mobile-bump-version mobile-ios mobile-ios-upload mobile-android qa lint lint-js lint-ts lint-py test-mutations hooks slice-readings audit-copyright deploy-worker-staging deploy-worker-prod sync-r2 deploy-pages-staging deploy-pages-prod deploy-aws-staging deploy-aws-prod test-prod
+.PHONY: lint-css check-conservation venv extract-baseline extract-diff invalidate-production test test-unit test-smoke test-seasonal test-full test-tools build check-dist check-integrity check-text audit-errata intake-year serve serve-fg serve-dist stop status restart deploy test-web validate fetch-sources extract mobile-sync mobile-bump-version mobile-ios mobile-ios-upload mobile-android mobile-smoke qa lint lint-js lint-ts lint-py test-mutations hooks slice-readings audit-copyright deploy-worker-staging deploy-worker-prod sync-r2 deploy-pages-staging deploy-pages-prod deploy-aws-staging deploy-aws-prod test-prod
 
 PORT      ?= 8080
 PORT_DIST ?= 8081
@@ -421,6 +421,11 @@ mobile-android-upload: mobile-android-bundle
 	test -f "$$KEY_FILE" || (echo "Google Play Service Account JSON key not found at $$KEY_FILE"; exit 1); \
 	$(ANDROID_JAVA_HOME); \
 	cd android && PLAY_STORE_JSON_KEY="$$KEY_FILE" fastlane internal
+
+# Smoke-test mobile shells on iOS Simulator and Android Emulator (PLATFORM=both|ios|android).
+PLATFORM ?= both
+mobile-smoke: mobile-sync
+	bash tools/mobile_smoke.sh "$(PLATFORM)"
 
 
 
