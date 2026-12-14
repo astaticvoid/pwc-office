@@ -1,5 +1,6 @@
 package ca.pwcoffice.dailyoffice;
 
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
@@ -34,14 +35,7 @@ public class MainActivity extends BridgeActivity {
         }
 
         View decorView = getWindow().getDecorView();
-        WindowInsetsControllerCompat insetsController =
-            WindowCompat.getInsetsController(getWindow(), decorView);
-        // Header bar is always dark (#15382A light theme, #0F1A14 dark theme), so keep status bar icons white.
-        // Initial WebView background is light parchment (#F4EEDF), so keep nav bar icons dark until JS syncs theme.
-        insetsController.setAppearanceLightStatusBars(false);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            insetsController.setAppearanceLightNavigationBars(true);
-        }
+        applyThemeBackdrop(getResources().getConfiguration());
 
         ViewCompat.setOnApplyWindowInsetsListener(decorView, (v, insets) -> {
             Insets sysBars = insets.getInsets(
@@ -73,6 +67,8 @@ public class MainActivity extends BridgeActivity {
 
         if (getBridge() != null) {
             // Re-apply after SystemBars.initSystemBars() queued Runnable so light status icons do not flash dark.
+            WindowInsetsControllerCompat insetsController =
+                WindowCompat.getInsetsController(getWindow(), decorView);
             getBridge().executeOnMainThread(() -> insetsController.setAppearanceLightStatusBars(false));
             getBridge().addWebViewListener(new WebViewListener() {
                 @Override
@@ -88,6 +84,32 @@ public class MainActivity extends BridgeActivity {
         }
 
         ViewCompat.requestApplyInsets(decorView);
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        applyThemeBackdrop(newConfig);
+    }
+
+    private void applyThemeBackdrop(Configuration config) {
+        boolean isNight =
+            (config.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        int backdrop = Color.parseColor(isNight ? "#15140E" : "#F4EEDF");
+
+        View decorView = getWindow().getDecorView();
+        decorView.setBackgroundColor(backdrop);
+        if (getBridge() != null && getBridge().getWebView() != null) {
+            getBridge().getWebView().setBackgroundColor(backdrop);
+        }
+
+        WindowInsetsControllerCompat insetsController =
+            WindowCompat.getInsetsController(getWindow(), decorView);
+        // Header bar is always dark (#15382A light theme, #0F1A14 dark theme), so keep status bar icons white.
+        insetsController.setAppearanceLightStatusBars(false);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            insetsController.setAppearanceLightNavigationBars(!isNight);
+        }
     }
 
     private void injectSafeAreaVars() {

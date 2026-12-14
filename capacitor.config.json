@@ -6,12 +6,9 @@
     "androidScheme": "https"
   },
   "ios": {
-    "deploymentTarget": "15.0",
-    "backgroundColor": "#F4EEDF"
+    "deploymentTarget": "15.0"
   },
-  "android": {
-    "backgroundColor": "#F4EEDF"
-  },
+  "android": {},
   "plugins": {
     "CapacitorHttp": {
       "enabled": true
@@ -21,6 +18,10 @@
     },
     "SystemBars": {
       "insetsHandling": "disable"
+    },
+    "SplashScreen": {
+      "launchAutoHide": false,
+      "launchFadeOutDuration": 200
     }
   }
 }
