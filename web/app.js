@@ -26,7 +26,11 @@ const isNative = !!(window.__pwcPlugins?.Capacitor?.isNativePlatform?.());
 // ── Storage (localStorage + Capacitor Preferences) ────────────────────────────
 
 function storageGet(key) {
-  return localStorage.getItem(key);
+  try {
+    return localStorage.getItem(key);
+  } catch (_) {
+    return null;
+  }
 }
 
 function storageSet(key, value) {
@@ -100,6 +104,23 @@ function updateNativeStatusBar() {
   }
 }
 
+function hideSplash() {
+  if (!isNative) return;
+  window.__pwcPlugins?.SplashScreen?.hide?.().catch(() => {});
+  if (window.__pwcPlugins?.Capacitor?.getPlatform?.() === 'ios') {
+    // Retry once in case the first hide() landed before iOS UIView.transition set isVisible = true.
+    setTimeout(() => {
+      window.__pwcPlugins?.SplashScreen?.hide?.().catch(() => {});
+    }, 300);
+  }
+}
+
+if (isNative) {
+  setTimeout(() => {
+    window.__pwcPlugins?.SplashScreen?.hide?.().catch(() => {});
+  }, 3000);
+}
+
 function initNativeFeatures() {
   if (!isNative) return;
 
@@ -162,13 +183,17 @@ function defaultOffice() {
 // ── Theme ─────────────────────────────────────────────────────────────────────
 
 function applyTheme(targetTheme) {
-  if (targetTheme === 'auto') {
+  const mode = (targetTheme === 'light' || targetTheme === 'dark') ? targetTheme : 'auto';
+  const meta = document.querySelector('meta[name="color-scheme"]');
+  if (mode === 'auto') {
     const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
     document.documentElement.setAttribute('data-theme', prefersDark ? 'dark' : 'light');
+    if (meta) meta.setAttribute('content', 'light dark');
   } else {
-    document.documentElement.setAttribute('data-theme', targetTheme);
+    document.documentElement.setAttribute('data-theme', mode);
+    if (meta) meta.setAttribute('content', mode);
   }
-  updateThemeSegment(targetTheme);
+  updateThemeSegment(mode);
   updateNativeStatusBar();
 }
 
@@ -183,6 +208,18 @@ function initTheme() {
       document.documentElement.setAttribute('data-theme', e.matches ? 'dark' : 'light');
       updateNativeStatusBar();
     }
+  });
+
+  window.addEventListener('storage', (e) => {
+    if (e.key === 'pwc-theme' || e.key === null) {
+      applyTheme(e.newValue || 'auto');
+    }
+  });
+
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      document.documentElement.classList.add('theme-ready');
+    });
   });
 }
 
@@ -858,6 +895,14 @@ function fmtFullDate(dateStr) {
  * @param {string} translation - 'kjv' | 'nrsvue'
  */
 async function render(dateStr, officeType, translation) {
+  try {
+    await renderOffice(dateStr, officeType, translation);
+  } finally {
+    hideSplash();
+  }
+}
+
+async function renderOffice(dateStr, officeType, translation) {
   const contentEl = document.getElementById('office-content');
   contentEl.innerHTML = '<p class="loading">Loading…</p>';
 
@@ -1342,10 +1387,6 @@ async function render(dateStr, officeType, translation) {
   html += `<p class="scripture-attr" id="scripture-attr">${esc(displayAttr)}</p>`;
 
   contentEl.innerHTML = html;
-
-  if (isNative) {
-    window.__pwcPlugins.SplashScreen.hide().catch(() => {});
-  }
 
   fillPsalms(contentEl);
   fillScripture(contentEl, translation, dateStr, day);

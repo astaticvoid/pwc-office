@@ -101,7 +101,12 @@
 
 /* ── Dark mode ──────────────────────────────────────────────────────────────── */
 
+[data-theme="light"] {
+  color-scheme: light;
+}
+
 [data-theme="dark"] {
+  color-scheme: dark;
   --color-bg:       #15140E;
   --color-text:     #E9E2D2;
   --color-rubric:   #E0907A;
@@ -146,6 +151,10 @@ a, button { -webkit-tap-highlight-color: transparent; }
   border-radius: var(--radius-sm);
 }
 
+html {
+  background: var(--color-bg);
+}
+
 body {
   font-family: var(--font-ui);
   /* Nothing inherits this: every text class sets its own size and the --fs-*
@@ -160,6 +169,10 @@ body {
   min-height: 100vh;
   padding-left: var(--safe-left);
   padding-right: var(--safe-right);
+}
+
+html.theme-ready,
+html.theme-ready body {
   transition: background 0.25s, color 0.25s;
 }
 

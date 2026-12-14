@@ -1446,3 +1446,66 @@ test.describe('Prayers layout & seasonal collect periods', () => {
     await expect(note).toContainText('ends at verse 13');
   });
 });
+
+test.describe('Theme cold-load FOUC prevention', () => {
+  test('auto mode follows dark OS immediately at domcontentloaded without flash', async ({ browser }) => {
+    const context = await browser.newContext({ colorScheme: 'dark' });
+    try {
+      const page = await context.newPage();
+      await page.addInitScript(() => {
+        document.addEventListener('DOMContentLoaded', () => {
+          /** @type {any} */ (window).__domReadySnapshot = {
+            theme: document.documentElement.getAttribute('data-theme'),
+            meta: document.querySelector('meta[name="color-scheme"]')?.getAttribute('content'),
+            htmlBg: getComputedStyle(document.documentElement).backgroundColor,
+            bodyBg: getComputedStyle(document.body).backgroundColor,
+            transitionDur: getComputedStyle(document.body).transitionDuration,
+            hasReady: document.documentElement.classList.contains('theme-ready'),
+          };
+        });
+      });
+      await page.goto('/', { waitUntil: 'load' });
+      const snap = await page.evaluate(() => /** @type {any} */ (window).__domReadySnapshot);
+      expect(snap.theme).toBe('dark');
+      expect(snap.meta).toBe('light dark');
+      expect(snap.htmlBg).toBe('rgb(21, 20, 14)');
+      expect(snap.bodyBg).toBe('rgb(21, 20, 14)');
+      expect(snap.transitionDur).toBe('0s');
+      expect(snap.hasReady).toBe(false);
+      await expect.poll(() => page.evaluate(() => document.documentElement.classList.contains('theme-ready'))).toBe(true);
+    } finally {
+      await context.close();
+    }
+  });
+
+  test('stored dark override on light OS applies synchronously without transition flash', async ({ browser }) => {
+    const context = await browser.newContext({ colorScheme: 'light' });
+    try {
+      const page = await context.newPage();
+      await page.addInitScript(() => {
+        localStorage.setItem('pwc-theme', 'dark');
+        document.addEventListener('DOMContentLoaded', () => {
+          /** @type {any} */ (window).__domReadySnapshot = {
+            theme: document.documentElement.getAttribute('data-theme'),
+            meta: document.querySelector('meta[name="color-scheme"]')?.getAttribute('content'),
+            htmlBg: getComputedStyle(document.documentElement).backgroundColor,
+            bodyBg: getComputedStyle(document.body).backgroundColor,
+            transitionDur: getComputedStyle(document.body).transitionDuration,
+            hasReady: document.documentElement.classList.contains('theme-ready'),
+          };
+        });
+      });
+      await page.goto('/', { waitUntil: 'load' });
+      const snap = await page.evaluate(() => /** @type {any} */ (window).__domReadySnapshot);
+      expect(snap.theme).toBe('dark');
+      expect(snap.meta).toBe('dark');
+      expect(snap.htmlBg).toBe('rgb(21, 20, 14)');
+      expect(snap.bodyBg).toBe('rgb(21, 20, 14)');
+      expect(snap.transitionDur).toBe('0s');
+      expect(snap.hasReady).toBe(false);
+      await expect.poll(() => page.evaluate(() => document.documentElement.classList.contains('theme-ready'))).toBe(true);
+    } finally {
+      await context.close();
+    }
+  });
+});
