@@ -126,6 +126,9 @@ build:
 	rm -rf dist/data/.git
 	rm -rf dist/data/translations
 	rm -rf dist/data/lectionary
+	rm -f dist/data/corrections.json
+	rm -rf dist/data/rcl-daily
+	rm -f dist/*.d.ts
 	@if [ -n "$$EVAL_AUTH_TOKEN" ]; then \
 		echo "Injecting EVAL_AUTH_TOKEN into data-provider.js"; \
 		sed -i.bak "s|__EVAL_AUTH_TOKEN__|$$EVAL_AUTH_TOKEN|g" dist/data-provider.js && \
